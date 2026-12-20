@@ -1,1747 +1,2012 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Pembuat Stempel Online — Sinkron Otomatis</title>
-<style>
-  :root {
-    --bg: #f1f5f9;
-    --card: #ffffff;
-    --border: #cbd5e1;
-    --text: #0f172a;
-    --muted: #64748b;
-    --primary: #1e40af;
-    --primary-hover: #1d4ed8;
-    --danger: #dc2626;
-    --success: #16a34a;
-    --warn: #d97706;
-    --radius: 10px;
-  }
-
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  /* Header */
-  header {
-    background: #0f172a;
-    color: #fff;
-    padding: 10px 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-shrink: 0;
-  }
-  header h1 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 0.2px;
-  }
-  .sync-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(255,255,255,0.12);
-    white-space: nowrap;
-  }
-  .sync-dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--warn);
-  }
-  .sync-dot.online { background: #22c55e; }
-  .sync-dot.syncing { background: #38bdf8; animation: pulse 0.8s infinite; }
-  .sync-dot.error { background: #ef4444; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
-
-  /* Layout Responsif Desktop & Ponsel */
-  .app-layout {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  @media (min-width: 900px) {
-    .app-layout { flex-direction: row; }
-  }
-
-  /* Panel Preview */
-  .preview-pane {
-    background: #e2e8f0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 10px;
-    position: relative;
-    flex-shrink: 0;
-    height: 36dvh;
-    min-height: 220px;
-    border-bottom: 1px solid var(--border);
-  }
-  @media (min-width: 900px) {
-    .preview-pane {
-      flex: 1;
-      height: auto;
-      border-bottom: none;
-      border-right: 1px solid var(--border);
-      padding: 20px;
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pembuat Stempel Online — Sinkron Otomatis</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warning: #d97706;
+      --radius: 10px;
     }
-  }
 
-  .canvas-frame {
-    background: #fff;
-    border: 1px solid #94a3b8;
-    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    max-width: 100%;
-    max-height: calc(100% - 26px);
-    overflow: hidden;
-    position: relative;
-  }
-  #stampCanvas {
-    display: block;
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-  }
-  .preview-meta {
-    margin-top: 6px;
-    font-size: 11px;
-    color: #334155;
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-  /* Panel Kontrol */
-  .control-pane {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    background: var(--bg);
-  }
-  @media (min-width: 900px) {
-    .control-pane { max-width: 460px; min-width: 400px; }
-  }
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
 
-  /* Tab Navigasi */
-  .tabs {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    background: var(--card);
-    border-bottom: 1px solid var(--border);
-    flex-shrink: 0;
-  }
-  .tab-btn {
-    border: none;
-    background: transparent;
-    padding: 12px 4px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted);
-    cursor: pointer;
-    border-bottom: 3px solid transparent;
-    transition: all 0.15s;
-  }
-  .tab-btn.active {
-    color: var(--primary);
-    border-bottom-color: var(--primary);
-    background: #eff6ff;
-  }
-
-  .tab-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .tab-panel { display: none; flex-direction: column; gap: 12px; }
-  .tab-panel.active { display: flex; }
-
-  /* Card & Form Elements */
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .card-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: #1e293b;
-    margin: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
-
-  label.lbl {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
-    display: block;
-    margin-bottom: 3px;
-  }
-
-  input[type="text"], input[type="number"], select {
-    width: 100%;
-    padding: 9px 10px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    font-size: 13px;
-    background: #fff;
-    color: var(--text);
-  }
-
-  .btn {
-    border: 1px solid var(--border);
-    background: #fff;
-    color: var(--text);
-    padding: 9px 12px;
-    border-radius: 7px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    user-select: none;
-    touch-action: manipulation;
-  }
-  .btn:active { transform: scale(0.97); }
-  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-  .btn-primary:hover { background: var(--primary-hover); }
-  .btn-danger { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
-  .btn-active { background: #1e40af; color: #fff; border-color: #1e40af; }
-  .btn-sm { padding: 6px 9px; font-size: 12px; }
-
-  /* Push Button Controls */
-  .stepper {
-    display: flex;
-    align-items: center;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    overflow: hidden;
-    background: #fff;
-  }
-  .stepper button {
-    border: none;
-    background: #f8fafc;
-    color: var(--text);
-    width: 40px;
-    height: 38px;
-    font-size: 18px;
-    font-weight: 700;
-    cursor: pointer;
-    user-select: none;
-    touch-action: manipulation;
-  }
-  .stepper button:active { background: #dbeafe; color: var(--primary); }
-  .stepper .val {
-    flex: 1;
-    text-align: center;
-    font-size: 13px;
-    font-weight: 700;
-    padding: 0 4px;
-    min-width: 48px;
-  }
-
-  /* Directional Push Buttons (D-Pad X,Y) */
-  .dpad-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .dpad {
-    display: grid;
-    grid-template-columns: repeat(3, 42px);
-    grid-template-rows: repeat(3, 38px);
-    gap: 4px;
-  }
-  .dpad button {
-    border: 1px solid var(--border);
-    background: #f8fafc;
-    border-radius: 7px;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    user-select: none;
-    touch-action: manipulation;
-  }
-  .dpad button:active { background: #dbeafe; color: var(--primary); }
-  .dpad .empty { visibility: hidden; }
-  .dpad-info {
-    flex: 1;
-    font-size: 12px;
-    color: var(--muted);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  /* List Item (Layer, Draft, Format) */
-  .item-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-height: 170px;
-    overflow-y: auto;
-  }
-  .list-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 10px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    background: #f8fafc;
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .list-row.selected {
-    border-color: var(--primary);
-    background: #eff6ff;
-    font-weight: 600;
-  }
-  .list-row .info {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .toggle-line {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 13px;
-    padding: 6px 0;
-    cursor: pointer;
-  }
-  .toggle-line input { width: 18px; height: 18px; accent-color: var(--primary); }
-
-  .alert-banner {
-    background: #fef3c7;
-    color: #92400e;
-    border-bottom: 1px solid #f59e0b;
-    padding: 8px 14px;
-    font-size: 12px;
-    display: none;
-  }
-
-  /* Print Area (hanya muncul saat cetak langsung) */
-  #printArea { display: none; }
-  @media print {
-    body * { visibility: hidden !important; }
-    #printArea, #printArea * { visibility: visible !important; }
-    #printArea {
-      display: block !important;
-      position: fixed;
+    /* Header */
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: sticky;
       top: 0;
-      left: 0;
-      margin: 0;
-      padding: 0;
-      background: #fff;
+      z-index: 30;
     }
-    #printImg {
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      color: #e2e8f0;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+    .sync-dot.syncing { background: #f59e0b; animation: pulse 0.9s infinite; }
+    .sync-dot.error { background: #ef4444; }
+
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .view-switch {
+      display: flex;
+      background: rgba(255,255,255,0.12);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .view-switch button {
+      background: transparent;
+      color: #cbd5e1;
+      border: none;
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .view-switch button.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .config-warning {
+      background: #fef3c7;
+      color: #92400e;
+      border-bottom: 1px solid #fcd34d;
+      padding: 8px 14px;
+      font-size: 12px;
+      text-align: center;
+      display: none;
+    }
+
+    /* Layout Responsif (Desktop & Ponsel) */
+    .app-layout {
+      display: grid;
+      grid-template-columns: 1fr 430px;
+      gap: 14px;
+      padding: 14px;
+      flex: 1;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    body.force-mobile .app-layout {
+      grid-template-columns: 1fr;
+      max-width: 480px;
+      padding: 8px;
+      gap: 10px;
+    }
+    body.force-desktop .app-layout {
+      grid-template-columns: 1fr 430px;
+      max-width: 1400px;
+    }
+
+    @media (max-width: 900px) {
+      body:not(.force-desktop) .app-layout {
+        grid-template-columns: 1fr;
+        padding: 8px;
+        gap: 10px;
+      }
+    }
+
+    /* Panel Preview Kanvas */
+    .preview-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      height: fit-content;
+      position: sticky;
+      top: 58px;
+    }
+
+    body.force-mobile .preview-panel {
+      position: sticky;
+      top: 50px;
+      z-index: 20;
+      padding: 10px;
+    }
+
+    @media (max-width: 900px) {
+      body:not(.force-desktop) .preview-panel {
+        position: sticky;
+        top: 50px;
+        z-index: 20;
+        padding: 10px;
+      }
+    }
+
+    .canvas-stage {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: repeating-conic-gradient(#e2e8f0 0% 25%, #f8fafc 0% 50%) 50% / 16px 16px;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    #stampCanvas {
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+      border-radius: 4px;
       display: block;
     }
-  }
-</style>
-<style id="dynamicPrintStyle"></style>
+
+    body.force-mobile #stampCanvas {
+      max-width: 230px;
+    }
+    @media (max-width: 900px) {
+      body:not(.force-desktop) #stampCanvas {
+        max-width: 230px;
+      }
+    }
+
+    .preview-meta {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Panel Kontrol & Tab */
+    .control-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 11px 4px;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: 0.15s;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #fff;
+    }
+
+    .tab-content {
+      display: none;
+      padding: 14px;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tab-content.active { display: flex; }
+
+    /* Komponen UI */
+    .card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    textarea { resize: vertical; min-height: 54px; }
+
+    .btn {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-dark { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .btn-sm { padding: 5px 8px; font-size: 11px; }
+    .btn.active-toggle { background: #1e293b; color: #fff; border-color: #1e293b; }
+
+    /* Push Button Stepper */
+    .stepper {
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .stepper button {
+      width: 34px;
+      height: 32px;
+      border: none;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .stepper button:active { background: #cbd5e1; }
+    .stepper span {
+      flex: 1;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0 4px;
+      min-width: 44px;
+    }
+
+    /* D-Pad Push Button Posisi X,Y */
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(3, 34px);
+      gap: 4px;
+      justify-content: center;
+      align-items: center;
+    }
+    .dpad button {
+      width: 100%;
+      height: 100%;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #e2e8f0;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .dpad button:active { background: #94a3b8; color: #fff; }
+    .dpad .dpad-center { background: #fff; font-size: 10px; color: var(--muted); }
+
+    /* Daftar Item / Layer / Draft / Format */
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 9px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .list-item.selected {
+      border-color: var(--primary);
+      background: #eff6ff;
+      font-weight: 600;
+    }
+    .list-item-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .checkbox-row input { width: 16px; height: 16px; }
+
+    /* Area Khusus Cetak */
+    #print-area { display: none; }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        display: flex !important;
+        position: fixed;
+        inset: 0;
+        justify-content: flex-start;
+        align-items: flex-start;
+        background: #fff;
+        padding: 0;
+        margin: 0;
+      }
+      #print-image {
+        display: block;
+      }
+    }
+  </style>
+  <style id="dynamic-print-style">@page { size: 210mm 297mm; margin: 10mm; }</style>
 </head>
 <body>
 
-<header>
-  <h1>Pembuat Stempel Online</h1>
-  <div class="sync-pill" id="syncPill">
-    <span class="sync-dot" id="syncDot"></span>
-    <span id="syncLabel">Menghubungkan...</span>
+  <header>
+    <div class="brand">
+      <span>🖨️ Pembuat Stempel Online</span>
+    </div>
+    <div class="header-right">
+      <div class="sync-badge" id="syncBadge">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="syncText">Menghubungkan...</span>
+      </div>
+      <div class="view-switch" title="Ubah tampilan Ponsel / Desktop">
+        <button id="viewAuto" class="active" onclick="setViewMode('auto')">Auto</button>
+        <button id="viewMobile" onclick="setViewMode('mobile')">Ponsel</button>
+        <button id="viewDesktop" onclick="setViewMode('desktop')">Desktop</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="config-warning" id="configWarning">
+    ⚠️ URL Web App Google Apps Script belum dipasang di variabel <code>GAS_WEBAPP_URL</code> pada skrip HTML. Aplikasi berjalan sementara di memori RAM tanpa sinkronisasi server.
   </div>
-</header>
 
-<div class="alert-banner" id="urlAlert">
-  URL Web App Google Apps Script belum dipasang. Buka file HTML ini dan isi konstanta <strong>GAS_WEB_APP_URL</strong> dengan Deployment URL Anda.
-</div>
+  <main class="app-layout">
+    <!-- KANVAS PREVIEW (Selalu tampil di desktop & sticky di ponsel) -->
+    <section class="preview-panel">
+      <div class="canvas-stage">
+        <canvas id="stampCanvas" width="600" height="600"></canvas>
+      </div>
+      <div class="preview-meta">
+        <span id="metaInfo">Kertas: A4 (210×297mm) • Mode: Positif</span>
+        <span id="metaSize">Cetak: 45×45 mm</span>
+      </div>
+      <div class="row" style="width:100%;">
+        <button class="btn btn-primary" style="flex:1;" onclick="printStamp()">🖨️ Cetak Langsung</button>
+        <button class="btn btn-dark" onclick="toggleStampMode()" id="quickModeBtn">Mode: Positif</button>
+      </div>
+    </section>
 
-<div class="app-layout">
-  <!-- LIVE PREVIEW -->
-  <section class="preview-pane">
-    <div class="canvas-frame">
-      <canvas id="stampCanvas"></canvas>
-    </div>
-    <div class="preview-meta" id="previewMeta">
-      <span>Kertas: A4 (210×297 mm)</span>
-      <span>•</span>
-      <span>Mode: Positif</span>
-      <span>•</span>
-      <span>Grup: X 0mm, Y 0mm</span>
-    </div>
-  </section>
+    <!-- PANEL KONTROL 4 TAB -->
+    <section class="control-panel">
+      <nav class="tabs">
+        <button class="tab-btn active" onclick="openTab('tabPreview', this)">1. Preview</button>
+        <button class="tab-btn" onclick="openTab('tabLines', this)">2. Garis</button>
+        <button class="tab-btn" onclick="openTab('tabTexts', this)">3. Tulisan</button>
+        <button class="tab-btn" onclick="openTab('tabImages', this)">4. Gambar</button>
+      </nav>
 
-  <!-- PANEL KONTROL -->
-  <section class="control-pane">
-    <nav class="tabs">
-      <button class="tab-btn active" data-tab="preview">1. Preview</button>
-      <button class="tab-btn" data-tab="bentuk">2. Bentuk</button>
-      <button class="tab-btn" data-tab="tulisan">3. Tulisan</button>
-      <button class="tab-btn" data-tab="gambar">4. Gambar</button>
-    </nav>
-
-    <div class="tab-body">
-      <!-- ==================== TAB 1: PREVIEW ==================== -->
-      <div class="tab-panel active" id="tab-preview">
+      <!-- ================= TAB 1: PREVIEW ================= -->
+      <div id="tabPreview" class="tab-content active">
         <div class="card">
-          <p class="card-title">Cetak & Mode Stempel</p>
+          <div class="card-title">Pengaturan Cetak & Kertas</div>
           <div class="grid-2">
-            <button class="btn btn-primary" id="btnPrint">🖨️ Cetak Langsung</button>
-            <div class="grid-2" style="gap:4px;">
-              <button class="btn" id="btnModePositif">Positif</button>
-              <button class="btn" id="btnModeNegatif">Negatif</button>
+            <div>
+              <label>Ukuran Kertas</label>
+              <select id="paperSizeSelect" onchange="updateSettings('paperSize', this.value)">
+                <option value="A4">A4 (210 × 297 mm)</option>
+                <option value="F4">F4 (215 × 330 mm)</option>
+                <option value="Custom">Custom</option>
+              </select>
+            </div>
+            <div>
+              <label>Mode Stempel</label>
+              <select id="stampModeSelect" onchange="updateSettings('stampMode', this.value)">
+                <option value="positif">Positif (Tinta Hitam)</option>
+                <option value="negatif">Negatif (Film Terbalik)</option>
+              </select>
             </div>
           </div>
+
+          <div class="grid-2" id="customPaperInputs" style="display:none;">
+            <div>
+              <label>Lebar Kertas (mm)</label>
+              <input type="number" id="customWidthInput" min="30" max="1000" onchange="updateSettings('customWidthMm', Number(this.value))" />
+            </div>
+            <div>
+              <label>Tinggi Kertas (mm)</label>
+              <input type="number" id="customHeightInput" min="30" max="1000" onchange="updateSettings('customHeightMm', Number(this.value))" />
+            </div>
+          </div>
+
+          <div>
+            <label>Ukuran Fisik Stempel Saat Cetak (mm)</label>
+            <div class="stepper">
+              <button data-hold="adjustSetting('stampSizeMm', -1)">−</button>
+              <span id="valStampSizeMm">45 mm</span>
+              <button data-hold="adjustSetting('stampSizeMm', 1)">+</button>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" onclick="printStamp()">🖨️ Cetak Langsung</button>
         </div>
 
         <div class="card">
-          <p class="card-title">Pengaturan Ukuran Kertas</p>
-          <div class="grid-3">
-            <button class="btn" data-paper="A4">A4 (210×297)</button>
-            <button class="btn" data-paper="F4">F4 (215×330)</button>
-            <button class="btn" data-paper="Custom">Custom</button>
-          </div>
-          <div class="grid-2" id="customPaperBox" style="display:none;">
+          <div class="card-title">Ubah Posisi & Ukuran Semua Item (Grup)</div>
+          <div class="row" style="justify-content:space-around;">
             <div>
-              <label class="lbl">Lebar Kertas (mm)</label>
-              <input type="number" id="inpPaperW" min="30" max="1000" step="1" />
-            </div>
-            <div>
-              <label class="lbl">Tinggi Kertas (mm)</label>
-              <input type="number" id="inpPaperH" min="30" max="1000" step="1" />
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <p class="card-title">Ubah Posisi Semua Item Secara Grup (X, Y)</p>
-          <div class="dpad-wrap">
-            <div class="dpad">
-              <div class="empty"></div>
-              <button data-hold="groupY" data-delta="-1">▲</button>
-              <div class="empty"></div>
-              <button data-hold="groupX" data-delta="-1">◀</button>
-              <button id="btnGroupReset" title="Reset Grup">●</button>
-              <button data-hold="groupX" data-delta="1">▶</button>
-              <div class="empty"></div>
-              <button data-hold="groupY" data-delta="1">▼</button>
-              <div class="empty"></div>
-            </div>
-            <div class="dpad-info">
-              <div>Posisi X: <strong id="valGroupX">0 mm</strong></div>
-              <div>Posisi Y: <strong id="valGroupY">0 mm</strong></div>
-              <div>
-                <label class="lbl">Langkah Geser</label>
-                <select id="selGroupStep">
-                  <option value="0.5">0.5 mm</option>
-                  <option value="1" selected>1 mm</option>
-                  <option value="5">5 mm</option>
-                </select>
+              <label style="text-align:center;">Posisi Grup (X, Y)</label>
+              <div class="dpad">
+                <div></div>
+                <button data-hold="adjustSetting('groupOffsetY', -2)">▲</button>
+                <div></div>
+                <button data-hold="adjustSetting('groupOffsetX', -2)">◀</button>
+                <button class="dpad-center" onclick="resetGroupTransform()" title="Reset Grup">0,0</button>
+                <button data-hold="adjustSetting('groupOffsetX', 2)">▶</button>
+                <div></div>
+                <button data-hold="adjustSetting('groupOffsetY', 2)">▼</button>
+                <div></div>
               </div>
+              <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:4px;" id="valGroupXY">X: 0, Y: 0</div>
+            </div>
+
+            <div style="flex:1;min-width:150px;">
+              <label>Ukuran Semua Item (%)</label>
+              <div class="stepper">
+                <button data-hold="adjustSetting('groupScale', -2)">−</button>
+                <span id="valGroupScale">100%</span>
+                <button data-hold="adjustSetting('groupScale', 2)">+</button>
+              </div>
+              <button class="btn btn-sm" style="width:100%;margin-top:8px;" onclick="resetGroupTransform()">Reset Posisi & Ukuran Grup</button>
             </div>
           </div>
         </div>
 
         <div class="card">
-          <p class="card-title">Simpan & Daftar Draft Tersimpan</p>
+          <div class="card-title">Draft Tersimpan (Database Terpisah)</div>
           <div class="row">
-            <input type="text" id="inpDraftName" placeholder="Nama draft stempel..." style="flex:1;" />
-            <button class="btn btn-primary" id="btnSaveDraft">Simpan Draft</button>
+            <input type="text" id="draftNameInput" placeholder="Nama draft stempel..." style="flex:1;" />
+            <button class="btn btn-success" onclick="saveDraft()">💾 Simpan Draft</button>
           </div>
           <div class="item-list" id="draftList"></div>
         </div>
       </div>
 
-      <!-- ==================== TAB 2: BENTUK ==================== -->
-      <div class="tab-panel" id="tab-bentuk">
+      <!-- ================= TAB 2: TAMBAH GARIS ================= -->
+      <div id="tabLines" class="tab-content">
         <div class="card">
-          <p class="card-title">Pilih Bentuk Stempel</p>
-          <div class="grid-3">
-            <button class="btn" data-shape="lingkaran">⭕ Lingkaran</button>
-            <button class="btn" data-shape="oval">⬭ Oval</button>
-            <button class="btn" data-shape="segiempat">▭ Segi Empat</button>
-            <button class="btn" data-shape="segilima">⬠ Segi Lima</button>
-            <button class="btn" data-shape="tanpa">⊘ Tanpa Bentuk</button>
+          <div class="card-title">
+            <span>Daftar Garis / Bingkai</span>
+            <button class="btn btn-primary btn-sm" onclick="addLine()">+ Tambah Garis</button>
           </div>
+          <div class="item-list" id="lineList"></div>
         </div>
 
-        <div class="card">
-          <p class="card-title">Ukuran & Garis Bentuk</p>
+        <div class="card" id="lineEditorCard">
+          <div class="card-title">
+            <span>Pengaturan Garis Terpilih</span>
+            <button class="btn btn-danger btn-sm" onclick="deleteSelectedLine()">Hapus</button>
+          </div>
+
+          <div>
+            <label>Bentuk Garis</label>
+            <select id="lineShapeSelect" onchange="updateLine('shape', this.value)">
+              <option value="lingkaran">Lingkaran</option>
+              <option value="oval">Oval</option>
+              <option value="segi_empat">Segi Empat</option>
+              <option value="segi_lima">Segi Lima</option>
+              <option value="tanpa_bentuk">Tanpa Bentuk</option>
+            </select>
+          </div>
+
           <div class="grid-2">
             <div>
-              <label class="lbl">Lebar Bentuk (mm)</label>
+              <label>Ukuran / Lebar</label>
               <div class="stepper">
-                <button data-hold="shapeWidth" data-delta="-1">−</button>
-                <span class="val" id="valShapeW">40</span>
-                <button data-hold="shapeWidth" data-delta="1">+</button>
+                <button data-hold="adjustLine('width', -3)">−</button>
+                <span id="valLineW">220</span>
+                <button data-hold="adjustLine('width', 3)">+</button>
               </div>
             </div>
             <div>
-              <label class="lbl">Tinggi Bentuk (mm)</label>
+              <label>Tinggi</label>
               <div class="stepper">
-                <button data-hold="shapeHeight" data-delta="-1">−</button>
-                <span class="val" id="valShapeH">40</span>
-                <button data-hold="shapeHeight" data-delta="1">+</button>
+                <button data-hold="adjustLine('height', -3)">−</button>
+                <span id="valLineH">220</span>
+                <button data-hold="adjustLine('height', 3)">+</button>
               </div>
             </div>
           </div>
+
           <div class="grid-2">
             <div>
-              <label class="lbl">Tebal Garis (mm)</label>
+              <label>Tebal Garis</label>
               <div class="stepper">
-                <button data-hold="shapeStroke" data-delta="-0.2">−</button>
-                <span class="val" id="valShapeStroke">1.2</span>
-                <button data-hold="shapeStroke" data-delta="0.2">+</button>
+                <button data-hold="adjustLine('strokeWidth', -0.5)">−</button>
+                <span id="valLineStroke">4</span>
+                <button data-hold="adjustLine('strokeWidth', 0.5)">+</button>
               </div>
             </div>
-            <div style="display:flex;align-items:flex-end;">
-              <label class="toggle-line" style="width:100%;border:1px solid var(--border);border-radius:7px;padding:8px 10px;">
-                <span>Garis Dalam</span>
-                <input type="checkbox" id="chkInnerBorder" />
-              </label>
+            <div>
+              <label>Putar (°)</label>
+              <div class="stepper">
+                <button data-hold="adjustLine('rotate', -5)">−</button>
+                <span id="valLineRot">0°</span>
+                <button data-hold="adjustLine('rotate', 5)">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row" style="justify-content:center;">
+            <div>
+              <label style="text-align:center;">Posisi Garis (X, Y)</label>
+              <div class="dpad">
+                <div></div>
+                <button data-hold="adjustLine('y', -2)">▲</button>
+                <div></div>
+                <button data-hold="adjustLine('x', -2)">◀</button>
+                <button class="dpad-center" onclick="resetLinePos()">0,0</button>
+                <button data-hold="adjustLine('x', 2)">▶</button>
+                <div></div>
+                <button data-hold="adjustLine('y', 2)">▼</button>
+                <div></div>
+              </div>
+              <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:4px;" id="valLineXY">X: 0, Y: 0</div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- ==================== TAB 3: TULISAN ==================== -->
-      <div class="tab-panel" id="tab-tulisan">
+      <!-- ================= TAB 3: TULISAN ================= -->
+      <div id="tabTexts" class="tab-content">
         <div class="card">
-          <p class="card-title">
+          <div class="card-title">
             <span>Daftar Tulisan</span>
-            <button class="btn btn-primary btn-sm" id="btnAddText">+ Tambah Tulisan</button>
-          </p>
+            <button class="btn btn-primary btn-sm" onclick="addText()">+ Tambah Tulisan</button>
+          </div>
           <div class="item-list" id="textList"></div>
         </div>
 
         <div class="card" id="textEditorCard">
-          <p class="card-title">Pengaturan Tulisan Terpilih</p>
-
-          <div>
-            <label class="lbl">Isi Tulisan</label>
-            <input type="text" id="inpTextContent" placeholder="Ketik tulisan stempel..." />
+          <div class="card-title">
+            <span>Pengaturan Tulisan</span>
+            <button class="btn btn-danger btn-sm" onclick="deleteSelectedText()">Hapus</button>
           </div>
 
           <div>
-            <label class="lbl">Bentuk Tulisan</label>
-            <div class="grid-3">
-              <button class="btn btn-sm" data-textshape="mendatar">Mendatar</button>
-              <button class="btn btn-sm" data-textshape="melingkar_atas">Melingkar Atas</button>
-              <button class="btn btn-sm" data-textshape="melingkar_bawah">Melingkar Bawah</button>
-            </div>
+            <label>Isi Tulisan (Gunakan Enter untuk paragraf baru pada teks mendatar)</label>
+            <textarea id="textContentInput" oninput="updateText('content', this.value)"></textarea>
           </div>
 
           <div class="grid-2">
             <div>
-              <label class="lbl">Font</label>
-              <select id="selFont">
-                <option value="Arial">Arial</option>
-                <option value="Times New Roman">Times New Roman</option>
-                <option value="Georgia">Georgia</option>
-                <option value="Impact">Impact</option>
-                <option value="Verdana">Verdana</option>
-                <option value="Trebuchet MS">Trebuchet MS</option>
-                <option value="Courier New">Courier New</option>
-                <option value="Tahoma">Tahoma</option>
+              <label>Bentuk Tulisan</label>
+              <select id="textShapeSelect" onchange="updateText('shape', this.value)">
+                <option value="mendatar">Mendatar</option>
+                <option value="melingkar_atas">Melingkar di Atas</option>
+                <option value="melingkar_bawah">Melingkar di Bawah</option>
               </select>
             </div>
             <div>
-              <label class="lbl">Perataan</label>
+              <label>Font</label>
+              <select id="textFontSelect" onchange="updateText('font', this.value)">
+                <option value="Arial">Arial</option>
+                <option value="Times New Roman">Times New Roman</option>
+                <option value="Impact">Impact</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Verdana">Verdana</option>
+                <option value="Courier New">Courier New</option>
+                <option value="Trebuchet MS">Trebuchet MS</option>
+                <option value="Tahoma">Tahoma</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>Perataan</label>
               <div class="grid-3">
-                <button class="btn btn-sm" data-align="left">Kiri</button>
-                <button class="btn btn-sm" data-align="center">Tengah</button>
-                <button class="btn btn-sm" data-align="right">Kanan</button>
+                <button class="btn btn-sm" id="btnAlignLeft" onclick="updateText('align', 'left')">Kiri</button>
+                <button class="btn btn-sm" id="btnAlignCenter" onclick="updateText('align', 'center')">Tengah</button>
+                <button class="btn btn-sm" id="btnAlignRight" onclick="updateText('align', 'right')">Kanan</button>
               </div>
             </div>
-          </div>
-
-          <div>
-            <label class="lbl">Gaya Huruf</label>
-            <div class="grid-3">
-              <button class="btn btn-sm" id="btnBold"><strong>B</strong> Bold</button>
-              <button class="btn btn-sm" id="btnItalic"><em>I</em> Italic</button>
-              <button class="btn btn-sm" id="btnUnderline"><u>U</u> Underline</button>
-            </div>
-          </div>
-
-          <div>
-            <label class="lbl">Posisi Tulisan (X, Y)</label>
-            <div class="dpad-wrap">
-              <div class="dpad">
-                <div class="empty"></div>
-                <button data-hold="txtY" data-delta="-0.5">▲</button>
-                <div class="empty"></div>
-                <button data-hold="txtX" data-delta="-0.5">◀</button>
-                <button id="btnTxtPosReset" title="Reset X,Y">●</button>
-                <button data-hold="txtX" data-delta="0.5">▶</button>
-                <div class="empty"></div>
-                <button data-hold="txtY" data-delta="0.5">▼</button>
-                <div class="empty"></div>
-              </div>
-              <div class="dpad-info">
-                <div>X: <strong id="valTxtX">0 mm</strong></div>
-                <div>Y: <strong id="valTxtY">0 mm</strong></div>
+            <div>
+              <label>Gaya Huruf</label>
+              <div class="grid-3">
+                <button class="btn btn-sm" id="btnBold" onclick="toggleTextProp('bold')"><b>B</b></button>
+                <button class="btn btn-sm" id="btnItalic" onclick="toggleTextProp('italic')"><i>I</i></button>
+                <button class="btn btn-sm" id="btnUnderline" onclick="toggleTextProp('underline')"><u>U</u></button>
               </div>
             </div>
           </div>
 
           <div class="grid-2">
             <div>
-              <label class="lbl">Ukuran Tulisan</label>
+              <label>Ukuran Tulisan</label>
               <div class="stepper">
-                <button data-hold="txtSize" data-delta="-0.5">−</button>
-                <span class="val" id="valTxtSize">10</span>
-                <button data-hold="txtSize" data-delta="0.5">+</button>
+                <button data-hold="adjustText('fontSize', -1)">−</button>
+                <span id="valTextSize">18</span>
+                <button data-hold="adjustText('fontSize', 1)">+</button>
               </div>
             </div>
             <div>
-              <label class="lbl">Putar Tulisan (°)</label>
+              <label>Jarak Spasi Huruf</label>
               <div class="stepper">
-                <button data-hold="txtRotate" data-delta="-5">−</button>
-                <span class="val" id="valTxtRot">0°</span>
-                <button data-hold="txtRotate" data-delta="5">+</button>
+                <button data-hold="adjustText('letterSpacing', -0.5)">−</button>
+                <span id="valTextSpace">0</span>
+                <button data-hold="adjustText('letterSpacing', 0.5)">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>Jarak Paragraf</label>
+              <div class="stepper">
+                <button data-hold="adjustText('lineHeight', -0.1)">−</button>
+                <span id="valTextLineH">1.2</span>
+                <button data-hold="adjustText('lineHeight', 0.1)">+</button>
               </div>
             </div>
             <div>
-              <label class="lbl">Lebar Tulisan (%)</label>
+              <label>Putar Tulisan (°)</label>
               <div class="stepper">
-                <button data-hold="txtWidth" data-delta="-5">−</button>
-                <span class="val" id="valTxtW">100%</span>
-                <button data-hold="txtWidth" data-delta="5">+</button>
+                <button data-hold="adjustText('rotate', -3)">−</button>
+                <span id="valTextRot">0°</span>
+                <button data-hold="adjustText('rotate', 3)">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>Lebar Tulisan (%)</label>
+              <div class="stepper">
+                <button data-hold="adjustText('scaleX', -5)">−</button>
+                <span id="valTextScaleX">100%</span>
+                <button data-hold="adjustText('scaleX', 5)">+</button>
               </div>
             </div>
             <div>
-              <label class="lbl">Tinggi Tulisan (%)</label>
+              <label>Tinggi Tulisan (%)</label>
               <div class="stepper">
-                <button data-hold="txtHeight" data-delta="-5">−</button>
-                <span class="val" id="valTxtH">100%</span>
-                <button data-hold="txtHeight" data-delta="5">+</button>
+                <button data-hold="adjustText('scaleY', -5)">−</button>
+                <span id="valTextScaleY">100%</span>
+                <button data-hold="adjustText('scaleY', 5)">+</button>
               </div>
+            </div>
+          </div>
+
+          <div id="textRadiusBox">
+            <label>Radius Lengkung (untuk Teks Melingkar)</label>
+            <div class="stepper">
+              <button data-hold="adjustText('radius', -2)">−</button>
+              <span id="valTextRadius">90</span>
+              <button data-hold="adjustText('radius', 2)">+</button>
+            </div>
+          </div>
+
+          <div class="row" style="justify-content:center;">
+            <div>
+              <label style="text-align:center;">Posisi Tulisan (X, Y)</label>
+              <div class="dpad">
+                <div></div>
+                <button data-hold="adjustText('y', -2)">▲</button>
+                <div></div>
+                <button data-hold="adjustText('x', -2)">◀</button>
+                <button class="dpad-center" onclick="resetTextPos()">0,0</button>
+                <button data-hold="adjustText('x', 2)">▶</button>
+                <div></div>
+                <button data-hold="adjustText('y', 2)">▼</button>
+                <div></div>
+              </div>
+              <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:4px;" id="valTextXY">X: 0, Y: 0</div>
             </div>
           </div>
         </div>
 
         <div class="card">
-          <p class="card-title">Simpan & Daftar Format Tulisan Tersimpan</p>
+          <div class="card-title">Format Tulisan Tersimpan (Database Terpisah)</div>
           <div class="row">
-            <input type="text" id="inpFormatName" placeholder="Nama format tulisan..." style="flex:1;" />
-            <button class="btn btn-primary" id="btnSaveFormat">Simpan Format</button>
+            <input type="text" id="formatNameInput" placeholder="Nama format tulisan..." style="flex:1;" />
+            <button class="btn btn-success" onclick="saveTextFormat()">💾 Simpan Format</button>
           </div>
           <div class="item-list" id="formatList"></div>
         </div>
       </div>
 
-      <!-- ==================== TAB 4: GAMBAR ==================== -->
-      <div class="tab-panel" id="tab-gambar">
+      <!-- ================= TAB 4: IMPORT GAMBAR ================= -->
+      <div id="tabImages" class="tab-content">
         <div class="card">
-          <p class="card-title">Import Gambar Biasa</p>
-          <input type="file" id="inpImageFile" accept="image/*" style="display:none;" />
-          <button class="btn btn-primary" id="btnTriggerImport">🖼️ Pilih & Import Gambar</button>
+          <div class="card-title">Import Gambar Biasa</div>
+          <input type="file" id="imageUploadInput" accept="image/*" onchange="handleImageUpload(event)" />
+          <div class="row">
+            <label class="checkbox-row">
+              <input type="checkbox" id="optRemoveBg" checked onchange="reprocessSelectedImage()" />
+              Hapus latarbelakang otomatis
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="optAutoBlack" checked onchange="reprocessSelectedImage()" />
+              Ubah warna menjadi hitam otomatis
+            </label>
+          </div>
           <div class="item-list" id="imageList"></div>
         </div>
 
-        <div class="card" id="imageEditorCard" style="display:none;">
-          <p class="card-title">Pengaturan Gambar Terpilih</p>
-
-          <label class="toggle-line">
-            <span>Hapus Latar Belakang Otomatis</span>
-            <input type="checkbox" id="chkImgRemoveBg" />
-          </label>
-          <label class="toggle-line">
-            <span>Ubah Warna Menjadi Hitam Otomatis</span>
-            <input type="checkbox" id="chkImgBlack" />
-          </label>
-
-          <div>
-            <label class="lbl">Posisi Gambar (X, Y)</label>
-            <div class="dpad-wrap">
-              <div class="dpad">
-                <div class="empty"></div>
-                <button data-hold="imgY" data-delta="-0.5">▲</button>
-                <div class="empty"></div>
-                <button data-hold="imgX" data-delta="-0.5">◀</button>
-                <button id="btnImgPosReset" title="Reset X,Y">●</button>
-                <button data-hold="imgX" data-delta="0.5">▶</button>
-                <div class="empty"></div>
-                <button data-hold="imgY" data-delta="0.5">▼</button>
-                <div class="empty"></div>
-              </div>
-              <div class="dpad-info">
-                <div>X: <strong id="valImgX">0 mm</strong></div>
-                <div>Y: <strong id="valImgY">0 mm</strong></div>
-              </div>
-            </div>
+        <div class="card" id="imageEditorCard">
+          <div class="card-title">
+            <span>Pengaturan Gambar Terpilih</span>
+            <button class="btn btn-danger btn-sm" onclick="deleteSelectedImage()">Hapus</button>
           </div>
 
           <div class="grid-2">
             <div>
-              <label class="lbl">Lebar Gambar (mm)</label>
+              <label>Lebar Gambar</label>
               <div class="stepper">
-                <button data-hold="imgW" data-delta="-1">−</button>
-                <span class="val" id="valImgW">15</span>
-                <button data-hold="imgW" data-delta="1">+</button>
+                <button data-hold="adjustImage('width', -4)">−</button>
+                <span id="valImgW">90</span>
+                <button data-hold="adjustImage('width', 4)">+</button>
               </div>
             </div>
             <div>
-              <label class="lbl">Tinggi Gambar (mm)</label>
+              <label>Tinggi Gambar</label>
               <div class="stepper">
-                <button data-hold="imgH" data-delta="-1">−</button>
-                <span class="val" id="valImgH">15</span>
-                <button data-hold="imgH" data-delta="1">+</button>
+                <button data-hold="adjustImage('height', -4)">−</button>
+                <span id="valImgH">90</span>
+                <button data-hold="adjustImage('height', 4)">+</button>
               </div>
             </div>
           </div>
+
           <div>
-            <label class="lbl">Putar Gambar (°)</label>
+            <label>Putar Gambar (°)</label>
             <div class="stepper">
-              <button data-hold="imgRot" data-delta="-5">−</button>
-              <span class="val" id="valImgRot">0°</span>
-              <button data-hold="imgRot" data-delta="5">+</button>
+              <button data-hold="adjustImage('rotate', -5)">−</button>
+              <span id="valImgRot">0°</span>
+              <button data-hold="adjustImage('rotate', 5)">+</button>
+            </div>
+          </div>
+
+          <div class="row" style="justify-content:center;">
+            <div>
+              <label style="text-align:center;">Posisi Gambar (X, Y)</label>
+              <div class="dpad">
+                <div></div>
+                <button data-hold="adjustImage('y', -2)">▲</button>
+                <div></div>
+                <button data-hold="adjustImage('x', -2)">◀</button>
+                <button class="dpad-center" onclick="resetImagePos()">0,0</button>
+                <button data-hold="adjustImage('x', 2)">▶</button>
+                <div></div>
+                <button data-hold="adjustImage('y', 2)">▼</button>
+                <div></div>
+              </div>
+              <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:4px;" id="valImgXY">X: 0, Y: 0</div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </section>
-</div>
+    </section>
+  </main>
 
-<!-- Area Khusus Cetak Langsung -->
-<div id="printArea">
-  <img id="printImg" alt="Hasil Cetak Stempel" />
-</div>
+  <!-- Area khusus cetak -->
+  <div id="print-area">
+    <img id="print-image" alt="Cetak Stempel" />
+  </div>
 
-<script>
-(() => {
-  // =========================================================================
-  // KONFIGURASI URL DEPLOYMENT GOOGLE APPS SCRIPT (DITANAM LANGSUNG DI SKRIP)
-  // =========================================================================
-  const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzyG7XvrySu6iskGxUBEQqaUdF0UUHJnMmfn4hRZiFlAGm0yQf5rwBjdfeAUU8r7jk-/exec";
-  const SYNC_INTERVAL_MS = 4000; // Sinkronisasi otomatis setiap 4 detik (tanpa penyimpanan lokal)
+  <script>
+    // =========================================================================
+    // TANAMKAN URL WEB APP GOOGLE APPS SCRIPT (DEPLOYMENT URL) DI BAWAH INI
+    // =========================================================================
+    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzQ0DqcAVgMOlAfh2OLV-5VLGWCtl7RbglAOtjFzp89kaUX6fasPyuGNj7uJ6cSPP7h/exec";
+    const SYNC_INTERVAL_MS = 4000; // Selalu online, diperbarui otomatis setiap 4 detik
 
-  // =========================================================================
-  // STATE MEMORI (100% ONLINE - TANPA LOCALSTORAGE / SESSIONSTORAGE)
-  // =========================================================================
-  let state = {
-    settings: {
-      paperSize: 'A4',
-      paperWidth: 210,
-      paperHeight: 297,
-      stampMode: 'positif',
-      groupX: 0,
-      groupY: 0,
-      shapeType: 'lingkaran',
-      shapeWidth: 40,
-      shapeHeight: 40,
-      shapeStroke: 1.2,
-      shapeInnerBorder: true
-    },
-    texts: [
-      {
-        id: 'txt_1', text: 'CONTOH STEMPEL', bentuk: 'melingkar_atas',
-        perataan: 'center', font: 'Arial', bold: true, italic: false, underline: false,
-        x: 0, y: 0, ukuran: 10, lebar: 100, tinggi: 100, putar: 0
-      }
-    ],
-    images: [],
-    drafts: [],
-    formats: []
-  };
+    // =========================================================================
+    // STATE ONLINE MURNI DI RAM (TANPA localStorage / sessionStorage)
+    // =========================================================================
+    let state = {
+      settings: {
+        paperSize: 'A4',
+        customWidthMm: 210,
+        customHeightMm: 297,
+        stampMode: 'positif',
+        groupOffsetX: 0,
+        groupOffsetY: 0,
+        groupScale: 100,
+        stampSizeMm: 45
+      },
+      lines: [
+        { id: 'L1', shape: 'lingkaran', width: 220, height: 220, strokeWidth: 4, x: 0, y: 0, rotate: 0 },
+        { id: 'L2', shape: 'lingkaran', width: 150, height: 150, strokeWidth: 2, x: 0, y: 0, rotate: 0 }
+      ],
+      texts: [
+        { id: 'T1', content: 'STEMPEL RESMI', shape: 'melingkar_atas', align: 'center', font: 'Arial', bold: true, italic: false, underline: false, letterSpacing: 2, lineHeight: 1.2, x: 0, y: 0, fontSize: 18, scaleX: 100, scaleY: 100, rotate: 0, radius: 92 },
+        { id: 'T2', content: 'INDONESIA', shape: 'melingkar_bawah', align: 'center', font: 'Arial', bold: true, italic: false, underline: false, letterSpacing: 3, lineHeight: 1.2, x: 0, y: 0, fontSize: 16, scaleX: 100, scaleY: 100, rotate: 0, radius: 92 },
+        { id: 'T3', content: 'LUNAS', shape: 'mendatar', align: 'center', font: 'Impact', bold: true, italic: false, underline: false, letterSpacing: 2, lineHeight: 1.2, x: 0, y: 0, fontSize: 26, scaleX: 100, scaleY: 100, rotate: 0, radius: 90 }
+      ],
+      images: [],
+      drafts: [],
+      textFormats: []
+    };
 
-  let selectedTextId = 'txt_1';
-  let selectedImageId = null;
+    let selectedLineId = 'L1';
+    let selectedTextId = 'T1';
+    let selectedImageId = null;
 
-  // Kontrol Sinkronisasi
-  let lastServerHash = '';
-  let pushTimer = null;
-  let isPushing = false;
-  let hasPendingLocalChange = false;
-  let syncPausedUntil = 0;
+    // Cache gambar dalam memori RAM untuk render cepat & re-proses
+    const loadedImageElements = {};
+    const rawImageRamCache = {};
 
-  // Cache gambar hasil pemrosesan (hapus background & hitam otomatis)
-  const processedImageCache = new Map();
+    // Status sinkronisasi otomatis
+    let isPushing = false;
+    let isPulling = false;
+    let hasPendingLocalEdit = false;
+    let pushTimer = null;
+    let lastSyncedSignature = '';
 
-  // Elemen DOM
-  const $ = (id) => document.getElementById(id);
-  const canvas = $('stampCanvas');
-  const ctx = canvas.getContext('2d');
+    const isGasConfigured = () => GAS_WEBAPP_URL && !GAS_WEBAPP_URL.includes('GANTI_DENGAN_DEPLOYMENT_URL_ANDA');
 
-  function isUrlConfigured() {
-    return GAS_WEB_APP_URL && !GAS_WEB_APP_URL.includes('GANTI_DENGAN_DEPLOYMENT_ID_ANDA');
-  }
-
-  function setSyncStatus(mode, text) {
-    const dot = $('syncDot');
-    dot.className = 'sync-dot ' + mode;
-    $('syncLabel').textContent = text;
-  }
-
-  // =========================================================================
-  // SINKRONISASI OTOMATIS 2 ARAH (POLLING 4 DETIK + AUTO PUSH)
-  // =========================================================================
-  async function pullFromSheets() {
-    if (!isUrlConfigured()) {
-      $('urlAlert').style.display = 'block';
-      setSyncStatus('error', 'URL GAS Belum Diisi');
-      return;
+    // =========================================================================
+    // SINKRONISASI OTOMATIS 2 ARAH (TANPA TOMBOL SINKRON, INTERVAL 4 DETIK)
+    // =========================================================================
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncText');
+      dot.className = 'sync-dot' + (mode === 'syncing' ? ' syncing' : mode === 'error' ? ' error' : '');
+      lbl.textContent = text;
     }
-    if (isPushing || hasPendingLocalChange || Date.now() < syncPausedUntil) return;
 
-    try {
-      setSyncStatus('syncing', 'Sinkronisasi...');
-      const res = await fetch(GAS_WEB_APP_URL + '?t=' + Date.now(), {
-        method: 'GET',
-        redirect: 'follow'
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Gagal membaca Spreadsheet');
-
-      if (data.hash && data.hash !== lastServerHash) {
-        lastServerHash = data.hash;
-        state = data.state;
-
-        // Jaga agar pilihan teks/gambar tetap valid
-        if (!state.texts.some(t => t.id === selectedTextId)) {
-          selectedTextId = state.texts.length ? state.texts[0].id : null;
-        }
-        if (!state.images.some(im => im.id === selectedImageId)) {
-          selectedImageId = state.images.length ? state.images[0].id : null;
-        }
-        syncUI();
-        renderPreview();
-      }
-      setSyncStatus('online', 'Online • 4 dtk');
-    } catch (err) {
-      setSyncStatus('error', 'Gagal Sinkron');
+    function computeStateSignature(dataObj) {
+      return JSON.stringify(dataObj);
     }
-  }
 
-  function schedulePush() {
-    hasPendingLocalChange = true;
-    syncPausedUntil = Date.now() + 2000;
-    renderPreview();
-    if (!isUrlConfigured()) return;
-
-    clearTimeout(pushTimer);
-    setSyncStatus('syncing', 'Mengirim data...');
-    pushTimer = setTimeout(pushToSheets, 450);
-  }
-
-  async function pushToSheets() {
-    if (!isUrlConfigured()) return;
-    if (isPushing) {
+    function scheduleAutoPush() {
+      renderAll();
+      if (!isGasConfigured()) {
+        setSyncStatus('error', 'URL Apps Script belum diisi');
+        return;
+      }
+      hasPendingLocalEdit = true;
+      setSyncStatus('syncing', 'Menyimpan otomatis...');
       clearTimeout(pushTimer);
-      pushTimer = setTimeout(pushToSheets, 500);
-      return;
+      pushTimer = setTimeout(() => {
+        pushWorkspaceToServer();
+      }, 650);
     }
 
-    isPushing = true;
-    hasPendingLocalChange = false;
-    setSyncStatus('syncing', 'Menyimpan ke Sheet...');
+    async function pushWorkspaceToServer() {
+      if (!isGasConfigured()) return;
+      isPushing = true;
+      hasPendingLocalEdit = false;
+      setSyncStatus('syncing', 'Mengirim ke Sheets...');
 
-    try {
-      const res = await fetch(GAS_WEB_APP_URL, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(state)
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Gagal menyimpan');
+      const payload = {
+        action: 'syncWorkspace',
+        data: {
+          settings: state.settings,
+          lines: state.lines,
+          texts: state.texts,
+          images: state.images
+        }
+      };
 
-      if (!hasPendingLocalChange && data.hash) {
-        lastServerHash = data.hash;
+      try {
+        const res = await fetch(GAS_WEBAPP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === 'ok' && json.data) {
+          if (!hasPendingLocalEdit) {
+            applyServerState(json.data);
+          }
+          setSyncStatus('ok', 'Online • Tersinkron');
+        } else {
+          setSyncStatus('error', 'Gagal simpan: ' + (json.message || 'Error'));
+        }
+      } catch (err) {
+        setSyncStatus('error', 'Koneksi terputus');
+      } finally {
+        isPushing = false;
+        if (hasPendingLocalEdit) {
+          scheduleAutoPush();
+        }
       }
-      setSyncStatus('online', 'Tersimpan • 4 dtk');
-    } catch (err) {
-      setSyncStatus('error', 'Gagal Kirim');
-    } finally {
-      isPushing = false;
-      syncPausedUntil = Date.now() + 1000;
     }
-  }
 
-  // =========================================================================
-  // PEMROSESAN GAMBAR (HAPUS LATAR BELAKANG OTOMATIS + HITAM OTOMATIS)
-  // =========================================================================
-  function getProcessedImageCanvas(imgItem, onReady) {
-    const key = `${imgItem.id}|${imgItem.dataUrl.length}|${imgItem.hapusBg}|${imgItem.hitamOtomatis}`;
-    if (processedImageCache.has(key)) return processedImageCache.get(key);
+    async function pullFromServer() {
+      if (!isGasConfigured() || isPushing || isPulling || hasPendingLocalEdit) return;
+      isPulling = true;
+      try {
+        const res = await fetch(GAS_WEBAPP_URL + '?action=pull&t=' + Date.now());
+        const json = await res.json();
+        if (json.status === 'ok' && json.data && !hasPendingLocalEdit && !isPushing) {
+          const incomingSig = computeStateSignature(json.data);
+          if (incomingSig !== lastSyncedSignature) {
+            applyServerState(json.data);
+          }
+          const now = new Date();
+          const hhmmss = now.toTimeString().slice(0, 8);
+          setSyncStatus('ok', 'Online • ' + hhmmss);
+        }
+      } catch (err) {
+        setSyncStatus('error', 'Offline / Gagal tarik');
+      } finally {
+        isPulling = false;
+      }
+    }
 
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement('canvas');
-      c.width = img.naturalWidth || img.width;
-      c.height = img.naturalHeight || img.height;
-      const g = c.getContext('2d');
-      g.drawImage(img, 0, 0);
+    async function sendServerAction(payload, statusLabel) {
+      if (!isGasConfigured()) {
+        alert('URL Web App Google Apps Script belum dipasang di skrip HTML.');
+        return false;
+      }
+      isPushing = true;
+      setSyncStatus('syncing', statusLabel || 'Memproses...');
+      try {
+        const res = await fetch(GAS_WEBAPP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === 'ok' && json.data) {
+          applyServerState(json.data);
+          setSyncStatus('ok', 'Online • Tersinkron');
+          return true;
+        } else {
+          setSyncStatus('error', json.message || 'Gagal');
+          return false;
+        }
+      } catch (err) {
+        setSyncStatus('error', 'Gagal terhubung');
+        return false;
+      } finally {
+        isPushing = false;
+      }
+    }
 
-      if (imgItem.hapusBg || imgItem.hitamOtomatis) {
-        const imgData = g.getImageData(0, 0, c.width, c.height);
+    function applyServerState(serverData) {
+      lastSyncedSignature = computeStateSignature(serverData);
+      state = {
+        settings: serverData.settings || state.settings,
+        lines: serverData.lines || [],
+        texts: serverData.texts || [],
+        images: serverData.images || [],
+        drafts: serverData.drafts || [],
+        textFormats: serverData.textFormats || []
+      };
+
+      if (!state.lines.some(l => l.id === selectedLineId)) {
+        selectedLineId = state.lines[0] ? state.lines[0].id : null;
+      }
+      if (!state.texts.some(t => t.id === selectedTextId)) {
+        selectedTextId = state.texts[0] ? state.texts[0].id : null;
+      }
+      if (!state.images.some(img => img.id === selectedImageId)) {
+        selectedImageId = state.images[0] ? state.images[0].id : null;
+      }
+
+      preloadImages();
+      renderAll();
+    }
+
+    // =========================================================================
+    // NAVIGASI TAB & MODE TAMPILAN PONSEL / DESKTOP
+    // =========================================================================
+    function openTab(tabId, btnEl) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btnEl.classList.add('active');
+    }
+
+    function setViewMode(mode) {
+      document.body.classList.remove('force-mobile', 'force-desktop');
+      document.querySelectorAll('.view-switch button').forEach(b => b.classList.remove('active'));
+      if (mode === 'mobile') {
+        document.body.classList.add('force-mobile');
+        document.getElementById('viewMobile').classList.add('active');
+      } else if (mode === 'desktop') {
+        document.body.classList.add('force-desktop');
+        document.getElementById('viewDesktop').classList.add('active');
+      } else {
+        document.getElementById('viewAuto').classList.add('active');
+      }
+    }
+
+    // =========================================================================
+    // PUSH BUTTON DENGAN FITUR TEKAN & TAHAN (HOLD-TO-REPEAT)
+    // =========================================================================
+    function setupHoldButtons() {
+      let holdTimeout = null;
+      let holdInterval = null;
+
+      const stopHold = () => {
+        clearTimeout(holdTimeout);
+        clearInterval(holdInterval);
+      };
+
+      document.querySelectorAll('[data-hold]').forEach(btn => {
+        const expr = btn.getAttribute('data-hold');
+        const runAction = () => {
+          try { new Function(expr)(); } catch (e) { console.error(e); }
+        };
+
+        const startHold = (e) => {
+          e.preventDefault();
+          runAction();
+          stopHold();
+          holdTimeout = setTimeout(() => {
+            holdInterval = setInterval(runAction, 65);
+          }, 320);
+        };
+
+        btn.addEventListener('pointerdown', startHold);
+        btn.addEventListener('pointerup', stopHold);
+        btn.addEventListener('pointerleave', stopHold);
+        btn.addEventListener('pointercancel', stopHold);
+      });
+    }
+
+    // =========================================================================
+    // TAB 1: PREVIEW, KERTAS, GRUP, MODE POSITIF/NEGATIF, DRAFT
+    // =========================================================================
+    function updateSettings(key, value) {
+      state.settings[key] = value;
+      scheduleAutoPush();
+    }
+
+    function adjustSetting(key, delta) {
+      let val = Number(state.settings[key] || 0) + delta;
+      if (key === 'groupScale') val = Math.max(20, Math.min(300, val));
+      if (key === 'stampSizeMm') val = Math.max(10, Math.min(200, val));
+      state.settings[key] = val;
+      scheduleAutoPush();
+    }
+
+    function resetGroupTransform() {
+      state.settings.groupOffsetX = 0;
+      state.settings.groupOffsetY = 0;
+      state.settings.groupScale = 100;
+      scheduleAutoPush();
+    }
+
+    function toggleStampMode() {
+      state.settings.stampMode = state.settings.stampMode === 'positif' ? 'negatif' : 'positif';
+      scheduleAutoPush();
+    }
+
+    function getPaperDimensionsMm() {
+      const s = state.settings;
+      if (s.paperSize === 'F4') return { w: 215, h: 330 };
+      if (s.paperSize === 'Custom') return { w: Math.max(30, s.customWidthMm || 210), h: Math.max(30, s.customHeightMm || 297) };
+      return { w: 210, h: 297 }; // A4
+    }
+
+    function printStamp() {
+      const dims = getPaperDimensionsMm();
+      const sizeMm = state.settings.stampSizeMm || 45;
+      document.getElementById('dynamic-print-style').textContent =
+        `@page { size: ${dims.w}mm ${dims.h}mm; margin: 10mm; }`;
+
+      const canvas = document.getElementById('stampCanvas');
+      const printImg = document.getElementById('print-image');
+      printImg.src = canvas.toDataURL('image/png');
+      printImg.style.width = sizeMm + 'mm';
+      printImg.style.height = sizeMm + 'mm';
+
+      setTimeout(() => window.print(), 120);
+    }
+
+    async function saveDraft() {
+      const input = document.getElementById('draftNameInput');
+      const name = input.value.trim() || ('Draft ' + new Date().toLocaleTimeString('id-ID'));
+      const draft = {
+        id: 'D_' + Date.now(),
+        name: name,
+        date: new Date().toLocaleString('id-ID'),
+        settings: JSON.parse(JSON.stringify(state.settings)),
+        lines: JSON.parse(JSON.stringify(state.lines)),
+        texts: JSON.parse(JSON.stringify(state.texts)),
+        images: JSON.parse(JSON.stringify(state.images))
+      };
+
+      if (!isGasConfigured()) {
+        state.drafts.push(draft);
+        input.value = '';
+        renderAll();
+        return;
+      }
+
+      const ok = await sendServerAction({ action: 'saveDraft', draft }, 'Menyimpan draft...');
+      if (ok) input.value = '';
+    }
+
+    function loadDraft(draftId) {
+      const d = state.drafts.find(item => item.id === draftId);
+      if (!d) return;
+      state.settings = JSON.parse(JSON.stringify(d.settings || state.settings));
+      state.lines = JSON.parse(JSON.stringify(d.lines || []));
+      state.texts = JSON.parse(JSON.stringify(d.texts || []));
+      state.images = JSON.parse(JSON.stringify(d.images || []));
+      selectedLineId = state.lines[0] ? state.lines[0].id : null;
+      selectedTextId = state.texts[0] ? state.texts[0].id : null;
+      selectedImageId = state.images[0] ? state.images[0].id : null;
+      preloadImages();
+      scheduleAutoPush();
+    }
+
+    async function deleteDraft(draftId, e) {
+      e.stopPropagation();
+      if (!isGasConfigured()) {
+        state.drafts = state.drafts.filter(d => d.id !== draftId);
+        renderAll();
+        return;
+      }
+      await sendServerAction({ action: 'deleteDraft', id: draftId }, 'Menghapus draft...');
+    }
+
+    // =========================================================================
+    // TAB 2: GARIS / BINGKAI
+    // =========================================================================
+    function getSelectedLine() {
+      return state.lines.find(l => l.id === selectedLineId) || null;
+    }
+
+    function addLine() {
+      const id = 'L' + Date.now().toString().slice(-4);
+      state.lines.push({
+        id, shape: 'lingkaran', width: 180, height: 180, strokeWidth: 3, x: 0, y: 0, rotate: 0
+      });
+      selectedLineId = id;
+      scheduleAutoPush();
+    }
+
+    function deleteSelectedLine() {
+      if (!selectedLineId) return;
+      state.lines = state.lines.filter(l => l.id !== selectedLineId);
+      selectedLineId = state.lines[0] ? state.lines[0].id : null;
+      scheduleAutoPush();
+    }
+
+    function updateLine(prop, val) {
+      const l = getSelectedLine();
+      if (!l) return;
+      l[prop] = val;
+      if (prop === 'shape' && val === 'lingkaran') {
+        l.height = l.width;
+      }
+      scheduleAutoPush();
+    }
+
+    function adjustLine(prop, delta) {
+      const l = getSelectedLine();
+      if (!l) return;
+      let v = Number(l[prop] || 0) + delta;
+      if (prop === 'width' || prop === 'height') v = Math.max(10, Math.min(540, v));
+      if (prop === 'strokeWidth') v = Math.max(0.5, Math.min(30, Math.round(v * 10) / 10));
+      l[prop] = v;
+      if (l.shape === 'lingkaran' && (prop === 'width' || prop === 'height')) {
+        l.width = v;
+        l.height = v;
+      }
+      scheduleAutoPush();
+    }
+
+    function resetLinePos() {
+      const l = getSelectedLine();
+      if (!l) return;
+      l.x = 0; l.y = 0;
+      scheduleAutoPush();
+    }
+
+    // =========================================================================
+    // TAB 3: TULISAN & FORMAT TERSIMPAN
+    // =========================================================================
+    function getSelectedText() {
+      return state.texts.find(t => t.id === selectedTextId) || null;
+    }
+
+    function addText() {
+      const id = 'T' + Date.now().toString().slice(-4);
+      state.texts.push({
+        id, content: 'TULISAN BARU', shape: 'mendatar', align: 'center', font: 'Arial',
+        bold: true, italic: false, underline: false, letterSpacing: 1, lineHeight: 1.2,
+        x: 0, y: 0, fontSize: 18, scaleX: 100, scaleY: 100, rotate: 0, radius: 90
+      });
+      selectedTextId = id;
+      scheduleAutoPush();
+    }
+
+    function deleteSelectedText() {
+      if (!selectedTextId) return;
+      state.texts = state.texts.filter(t => t.id !== selectedTextId);
+      selectedTextId = state.texts[0] ? state.texts[0].id : null;
+      scheduleAutoPush();
+    }
+
+    function updateText(prop, val) {
+      const t = getSelectedText();
+      if (!t) return;
+      t[prop] = val;
+      scheduleAutoPush();
+    }
+
+    function toggleTextProp(prop) {
+      const t = getSelectedText();
+      if (!t) return;
+      t[prop] = !t[prop];
+      scheduleAutoPush();
+    }
+
+    function adjustText(prop, delta) {
+      const t = getSelectedText();
+      if (!t) return;
+      let v = Number(t[prop] || 0) + delta;
+      if (prop === 'fontSize') v = Math.max(6, Math.min(120, v));
+      if (prop === 'lineHeight') v = Math.max(0.5, Math.min(4, Math.round(v * 10) / 10));
+      if (prop === 'letterSpacing') v = Math.max(-10, Math.min(40, Math.round(v * 10) / 10));
+      if (prop === 'scaleX' || prop === 'scaleY') v = Math.max(20, Math.min(300, v));
+      if (prop === 'radius') v = Math.max(20, Math.min(260, v));
+      t[prop] = v;
+      scheduleAutoPush();
+    }
+
+    function resetTextPos() {
+      const t = getSelectedText();
+      if (!t) return;
+      t.x = 0; t.y = 0;
+      scheduleAutoPush();
+    }
+
+    async function saveTextFormat() {
+      const t = getSelectedText();
+      if (!t) return alert('Pilih tulisan terlebih dahulu.');
+      const input = document.getElementById('formatNameInput');
+      const name = input.value.trim() || ('Format ' + t.font + ' ' + t.fontSize);
+      const format = {
+        id: 'F_' + Date.now(),
+        name,
+        shape: t.shape,
+        align: t.align,
+        font: t.font,
+        bold: !!t.bold,
+        italic: !!t.italic,
+        underline: !!t.underline,
+        letterSpacing: t.letterSpacing,
+        lineHeight: t.lineHeight,
+        fontSize: t.fontSize,
+        scaleX: t.scaleX,
+        scaleY: t.scaleY,
+        radius: t.radius
+      };
+
+      if (!isGasConfigured()) {
+        state.textFormats.push(format);
+        input.value = '';
+        renderAll();
+        return;
+      }
+
+      const ok = await sendServerAction({ action: 'saveFormat', format }, 'Menyimpan format...');
+      if (ok) input.value = '';
+    }
+
+    function applyTextFormat(formatId) {
+      const t = getSelectedText();
+      const f = state.textFormats.find(item => item.id === formatId);
+      if (!t || !f) return;
+      t.shape = f.shape;
+      t.align = f.align;
+      t.font = f.font;
+      t.bold = !!f.bold;
+      t.italic = !!f.italic;
+      t.underline = !!f.underline;
+      t.letterSpacing = f.letterSpacing;
+      t.lineHeight = f.lineHeight;
+      t.fontSize = f.fontSize;
+      t.scaleX = f.scaleX;
+      t.scaleY = f.scaleY;
+      t.radius = f.radius;
+      scheduleAutoPush();
+    }
+
+    async function deleteTextFormat(formatId, e) {
+      e.stopPropagation();
+      if (!isGasConfigured()) {
+        state.textFormats = state.textFormats.filter(f => f.id !== formatId);
+        renderAll();
+        return;
+      }
+      await sendServerAction({ action: 'deleteFormat', id: formatId }, 'Menghapus format...');
+    }
+
+    // =========================================================================
+    // TAB 4: IMPORT GAMBAR (HAPUS BG OTOMATIS & HITAM OTOMATIS)
+    // =========================================================================
+    function getSelectedImage() {
+      return state.images.find(img => img.id === selectedImageId) || null;
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const rawDataUrl = e.target.result;
+        const removeBg = document.getElementById('optRemoveBg').checked;
+        const autoBlack = document.getElementById('optAutoBlack').checked;
+        const id = 'IMG_' + Date.now().toString().slice(-5);
+
+        compressRawImage(rawDataUrl, 220, (compactRaw) => {
+          rawImageRamCache[id] = compactRaw;
+          processStampImage(compactRaw, removeBg, autoBlack, (processedUrl) => {
+            state.images.push({
+              id,
+              name: file.name.slice(0, 24),
+              dataUrl: processedUrl,
+              removeBg,
+              autoBlack,
+              x: 0,
+              y: 0,
+              width: 90,
+              height: 90,
+              rotate: 0
+            });
+            selectedImageId = id;
+            preloadImages();
+            scheduleAutoPush();
+            event.target.value = '';
+          });
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function compressRawImage(srcUrl, maxDim, cb) {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        const scale = Math.min(1, maxDim / Math.max(w, h));
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        cb(c.toDataURL('image/png'));
+      };
+      img.src = srcUrl;
+    }
+
+    function processStampImage(srcUrl, removeBg, autoBlack, cb) {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = img.width;
+        c.height = img.height;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+
+        const imgData = ctx.getImageData(0, 0, c.width, c.height);
         const d = imgData.data;
 
-        // Ambil warna sudut kiri atas sebagai referensi latar belakang
+        // Sampel warna latar belakang dari pojok kiri atas gambar
         const bgR = d[0], bgG = d[1], bgB = d[2], bgA = d[3];
-        const hasCornerBg = bgA > 180;
+        const hasOpaqueCorner = bgA > 20;
 
         for (let i = 0; i < d.length; i += 4) {
-          const r = d[i], gCol = d[i + 1], b = d[i + 2], a = d[i + 3];
-          if (a < 20) {
+          const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+          if (a < 25) {
             d[i + 3] = 0;
             continue;
           }
 
-          const lum = 0.299 * r + 0.587 * gCol + 0.114 * b;
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const distCorner = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
 
-          if (imgItem.hapusBg) {
-            const distCorner = hasCornerBg
-              ? Math.hypot(r - bgR, gCol - bgG, b - bgB)
-              : 999;
-            if (lum > 220 || distCorner < 55) {
+          if (removeBg) {
+            if ((hasOpaqueCorner && distCorner < 55) || lum > 228) {
               d[i + 3] = 0;
               continue;
             }
           }
 
-          if (imgItem.hitamOtomatis) {
-            if (!imgItem.hapusBg && lum > 225) {
-              d[i] = 255; d[i + 1] = 255; d[i + 2] = 255;
+          if (autoBlack) {
+            if (lum < 195) {
+              d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; d[i + 3] = 255;
+            } else if (removeBg) {
+              d[i + 3] = 0;
             } else {
-              // Konversi tegas ke hitam pekat siap stempel
-              d[i] = 0; d[i + 1] = 0; d[i + 2] = 0;
-              d[i + 3] = lum > 200 ? Math.max(0, Math.round((255 - lum) * 4)) : a;
+              d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = 255;
             }
           }
         }
-        g.putImageData(imgData, 0, 0);
-      }
 
-      processedImageCache.set(key, c);
-      if (onReady) onReady();
-    };
-    img.src = imgItem.dataUrl;
-    return null;
-  }
+        ctx.putImageData(imgData, 0, 0);
+        let outUrl = c.toDataURL('image/png');
 
-  // Kompresi gambar agar aman disimpan dalam sel Google Sheets (< 50.000 karakter)
-  function compressImportedImage(file, callback) {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const img = new Image();
-      img.onload = () => {
-        const maxDim = 220;
-        let w = img.naturalWidth, h = img.naturalHeight;
-        if (w > maxDim || h > maxDim) {
-          const ratio = Math.min(maxDim / w, maxDim / h);
-          w = Math.round(w * ratio);
-          h = Math.round(h * ratio);
+        // Jaga agar panjang Base64 selalu di bawah batas 50.000 karakter per sel Google Sheets
+        if (outUrl.length > 45000) {
+          const c2 = document.createElement('canvas');
+          c2.width = Math.round(c.width * 0.7);
+          c2.height = Math.round(c.height * 0.7);
+          c2.getContext('2d').drawImage(c, 0, 0, c2.width, c2.height);
+          outUrl = c2.toDataURL('image/png');
         }
-        const c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        c.getContext('2d').drawImage(img, 0, 0, w, h);
-
-        let dataUrl = c.toDataURL('image/png');
-        if (dataUrl.length > 36000) {
-          dataUrl = c.toDataURL('image/jpeg', 0.8);
-        }
-        callback(dataUrl, w, h);
+        cb(outUrl);
       };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
-  // =========================================================================
-  // ENGINE RENDER STEMPEL (CANVAS RESOLUSI TINGGI + CETAK AKURAT MM)
-  // =========================================================================
-  function drawStampToContext(targetCtx, widthPx, heightPx, pxPerMm, isPrintMode) {
-    const s = state.settings;
-    const isNegatif = s.stampMode === 'negatif';
-
-    // 1. Render seluruh elemen stempel (warna tinta hitam) di kanvas lapisan
-    const layer = document.createElement('canvas');
-    layer.width = widthPx;
-    layer.height = heightPx;
-    const g = layer.getContext('2d');
-
-    const cx = widthPx / 2 + s.groupX * pxPerMm;
-    const cy = heightPx / 2 + s.groupY * pxPerMm;
-
-    // -- A. Gambar Bentuk Stempel --
-    drawShape(g, cx, cy, s, pxPerMm);
-
-    // -- B. Gambar Layer Gambar Impor --
-    state.images.forEach(im => {
-      const procCanvas = getProcessedImageCanvas(im, () => renderPreview());
-      if (!procCanvas) return;
-      g.save();
-      g.translate(cx + im.x * pxPerMm, cy + im.y * pxPerMm);
-      g.rotate((im.putar || 0) * Math.PI / 180);
-      const iw = im.lebar * pxPerMm;
-      const ih = im.tinggi * pxPerMm;
-      g.drawImage(procCanvas, -iw / 2, -ih / 2, iw, ih);
-      g.restore();
-    });
-
-    // -- C. Gambar Layer Tulisan --
-    state.texts.forEach(t => {
-      drawTextItem(g, cx, cy, t, s, pxPerMm);
-    });
-
-    // 2. Gabungkan ke kanvas tujuan (Positif atau Negatif)
-    targetCtx.save();
-    targetCtx.fillStyle = '#ffffff';
-    targetCtx.fillRect(0, 0, widthPx, heightPx);
-
-    if (!isNegatif) {
-      // Mode Positif: latar putih, tinta hitam
-      targetCtx.drawImage(layer, 0, 0);
-    } else {
-      // Mode Negatif: area stempel hitam pekat, garis/tulisan/gambar menjadi putih
-      const pad = 4 * pxPerMm;
-      const boxW = Math.max(s.shapeWidth, 30) * pxPerMm + pad * 2;
-      const boxH = Math.max(s.shapeHeight, 30) * pxPerMm + pad * 2;
-
-      targetCtx.fillStyle = '#000000';
-      targetCtx.fillRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
-
-      // Ubah tinta lapisan menjadi putih murni
-      const invLayer = document.createElement('canvas');
-      invLayer.width = widthPx;
-      invLayer.height = heightPx;
-      const ig = invLayer.getContext('2d');
-      ig.drawImage(layer, 0, 0);
-      ig.globalCompositeOperation = 'source-in';
-      ig.fillStyle = '#ffffff';
-      ig.fillRect(0, 0, widthPx, heightPx);
-
-      targetCtx.drawImage(invLayer, 0, 0);
+      img.src = srcUrl;
     }
 
-    // Garis bantu pusat tipis hanya di preview (tidak ikut tercetak)
-    if (!isPrintMode) {
-      targetCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-      targetCtx.lineWidth = 1;
-      targetCtx.setLineDash([4, 4]);
-      targetCtx.beginPath();
-      targetCtx.moveTo(widthPx / 2, 0); targetCtx.lineTo(widthPx / 2, heightPx);
-      targetCtx.moveTo(0, heightPx / 2); targetCtx.lineTo(widthPx, heightPx / 2);
-      targetCtx.stroke();
-      targetCtx.setLineDash([]);
+    function reprocessSelectedImage() {
+      const imgObj = getSelectedImage();
+      if (!imgObj) return;
+      const removeBg = document.getElementById('optRemoveBg').checked;
+      const autoBlack = document.getElementById('optAutoBlack').checked;
+      imgObj.removeBg = removeBg;
+      imgObj.autoBlack = autoBlack;
+
+      const source = rawImageRamCache[imgObj.id] || imgObj.dataUrl;
+      processStampImage(source, removeBg, autoBlack, (processedUrl) => {
+        imgObj.dataUrl = processedUrl;
+        delete loadedImageElements[imgObj.id];
+        preloadImages();
+        scheduleAutoPush();
+      });
     }
-    targetCtx.restore();
-  }
 
-  function drawShape(g, cx, cy, s, pxPerMm) {
-    if (s.shapeType === 'tanpa') return;
+    function adjustImage(prop, delta) {
+      const imgObj = getSelectedImage();
+      if (!imgObj) return;
+      let v = Number(imgObj[prop] || 0) + delta;
+      if (prop === 'width' || prop === 'height') v = Math.max(10, Math.min(500, v));
+      imgObj[prop] = v;
+      scheduleAutoPush();
+    }
 
-    const w = s.shapeWidth * pxPerMm;
-    const h = s.shapeHeight * pxPerMm;
-    const stroke = Math.max(0.2, s.shapeStroke) * pxPerMm;
+    function resetImagePos() {
+      const imgObj = getSelectedImage();
+      if (!imgObj) return;
+      imgObj.x = 0; imgObj.y = 0;
+      scheduleAutoPush();
+    }
 
-    const renderOutline = (rw, rh, lw) => {
-      g.save();
-      g.strokeStyle = '#000000';
-      g.lineWidth = lw;
-      g.beginPath();
+    function deleteSelectedImage() {
+      if (!selectedImageId) return;
+      state.images = state.images.filter(i => i.id !== selectedImageId);
+      selectedImageId = state.images[0] ? state.images[0].id : null;
+      scheduleAutoPush();
+    }
 
-      if (s.shapeType === 'lingkaran') {
-        const r = Math.min(rw, rh) / 2;
-        g.arc(cx, cy, Math.max(1, r), 0, Math.PI * 2);
-      } else if (s.shapeType === 'oval') {
-        g.ellipse(cx, cy, Math.max(1, rw / 2), Math.max(1, rh / 2), 0, 0, Math.PI * 2);
-      } else if (s.shapeType === 'segiempat') {
-        g.rect(cx - rw / 2, cy - rh / 2, rw, rh);
-      } else if (s.shapeType === 'segilima') {
-        const rx = rw / 2, ry = rh / 2;
+    function preloadImages() {
+      state.images.forEach(imgObj => {
+        if (!imgObj.dataUrl) return;
+        const cached = loadedImageElements[imgObj.id];
+        if (!cached || cached.src !== imgObj.dataUrl) {
+          const el = new Image();
+          el.onload = () => renderCanvas();
+          el.src = imgObj.dataUrl;
+          loadedImageElements[imgObj.id] = el;
+        }
+      });
+    }
+
+    // =========================================================================
+    // RENDER KANVAS STEMPEL (GARIS, TULISAN MENDATAR/MELINGKAR, GAMBAR, NEGATIF)
+    // =========================================================================
+    function renderCanvas() {
+      const canvas = document.getElementById('stampCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const s = state.settings;
+
+      // Bersihkan kanvas dengan latar putih
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      // Transformasi Grup (posisi X/Y & skala semua item)
+      const cx = W / 2 + (Number(s.groupOffsetX) || 0) * 2;
+      const cy = H / 2 + (Number(s.groupOffsetY) || 0) * 2;
+      const gScale = (Number(s.groupScale) || 100) / 100;
+
+      ctx.translate(cx, cy);
+      ctx.scale(gScale * 2, gScale * 2); // skala 2x agar tajam di 600x600px (koordinat kerja -150..+150)
+
+      // 1. Gambar semua garis/bingkai
+      state.lines.forEach(l => drawLineItem(ctx, l));
+
+      // 2. Gambar semua gambar impor
+      state.images.forEach(imgObj => drawImageItem(ctx, imgObj));
+
+      // 3. Gambar semua tulisan
+      state.texts.forEach(t => drawTextItem(ctx, t));
+
+      ctx.restore();
+
+      // Mode Stempel Negatif (inversi warna hitam <-> putih akurat untuk klise film)
+      if (s.stampMode === 'negatif') {
+        const imgData = ctx.getImageData(0, 0, W, H);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          d[i] = 255 - d[i];
+          d[i + 1] = 255 - d[i + 1];
+          d[i + 2] = 255 - d[i + 2];
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+    }
+
+    function drawLineItem(ctx, l) {
+      if (l.shape === 'tanpa_bentuk') return;
+      ctx.save();
+      ctx.translate(Number(l.x) || 0, Number(l.y) || 0);
+      ctx.rotate(((Number(l.rotate) || 0) * Math.PI) / 180);
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = Number(l.strokeWidth) || 2;
+
+      const rx = (Number(l.width) || 100) / 2;
+      const ry = (Number(l.height) || 100) / 2;
+
+      ctx.beginPath();
+      if (l.shape === 'lingkaran') {
+        ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      } else if (l.shape === 'oval') {
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      } else if (l.shape === 'segi_empat') {
+        ctx.rect(-rx, -ry, rx * 2, ry * 2);
+      } else if (l.shape === 'segi_lima') {
         for (let i = 0; i < 5; i++) {
-          const angle = -Math.PI / 2 + (i * 2 * Math.PI / 5);
-          const px = cx + rx * Math.cos(angle);
-          const py = cy + ry * Math.sin(angle);
-          if (i === 0) g.moveTo(px, py);
-          else g.lineTo(px, py);
+          const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+          const px = rx * Math.cos(angle);
+          const py = ry * Math.sin(angle);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
         }
-        g.closePath();
+        ctx.closePath();
       }
-      g.stroke();
-      g.restore();
-    };
-
-    renderOutline(w, h, stroke);
-    if (s.shapeInnerBorder) {
-      const gap = (s.shapeStroke * 1.8 + 1.2) * pxPerMm;
-      if (w - gap * 2 > 4 && h - gap * 2 > 4) {
-        renderOutline(w - gap * 2, h - gap * 2, Math.max(1, stroke * 0.45));
-      }
+      ctx.stroke();
+      ctx.restore();
     }
-  }
 
-  function drawTextItem(g, cx, cy, t, s, pxPerMm) {
-    const str = t.text || '';
-    if (!str) return;
+    function drawImageItem(ctx, imgObj) {
+      const el = loadedImageElements[imgObj.id];
+      if (!el || !el.complete) return;
+      ctx.save();
+      ctx.translate(Number(imgObj.x) || 0, Number(imgObj.y) || 0);
+      ctx.rotate(((Number(imgObj.rotate) || 0) * Math.PI) / 180);
+      const w = Number(imgObj.width) || 80;
+      const h = Number(imgObj.height) || 80;
+      ctx.drawImage(el, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
 
-    // 1 pt ≈ 0.3528 mm
-    const fontSizePx = Math.max(4, t.ukuran * 0.3528 * pxPerMm);
-    const fontStyle = `${t.italic ? 'italic ' : ''}${t.bold ? 'bold ' : ''}${fontSizePx}px "${t.font}"`;
-    const scaleX = Math.max(0.1, (t.lebar || 100) / 100);
-    const scaleY = Math.max(0.1, (t.tinggi || 100) / 100);
-    const rotRad = (t.putar || 0) * Math.PI / 180;
+    function drawTextItem(ctx, t) {
+      const textStr = String(t.content || '');
+      if (!textStr) return;
 
-    g.save();
-    g.fillStyle = '#000000';
-    g.strokeStyle = '#000000';
-    g.font = fontStyle;
-    g.textBaseline = 'middle';
+      const fontSize = Number(t.fontSize) || 18;
+      const weight = t.bold ? 'bold' : 'normal';
+      const style = t.italic ? 'italic' : 'normal';
+      const scaleX = (Number(t.scaleX) || 100) / 100;
+      const scaleY = (Number(t.scaleY) || 100) / 100;
+      const spacing = Number(t.letterSpacing) || 0;
+      const lineHeight = Number(t.lineHeight) || 1.2;
 
-    const tx = cx + (t.x || 0) * pxPerMm;
-    const ty = cy + (t.y || 0) * pxPerMm;
+      ctx.save();
+      ctx.translate(Number(t.x) || 0, Number(t.y) || 0);
+      ctx.rotate(((Number(t.rotate) || 0) * Math.PI) / 180);
+      ctx.font = `${style} ${weight} ${fontSize}px "${t.font || 'Arial'}", sans-serif`;
+      ctx.fillStyle = '#000000';
+      ctx.strokeStyle = '#000000';
+      ctx.textBaseline = 'middle';
 
-    if (t.bentuk === 'mendatar') {
-      g.translate(tx, ty);
-      g.rotate(rotRad);
-      g.scale(scaleX, scaleY);
-      g.textAlign = t.perataan || 'center';
-      g.fillText(str, 0, 0);
+      if (t.shape === 'mendatar') {
+        ctx.scale(scaleX, scaleY);
+        const lines = textStr.split('\n');
+        const stepY = fontSize * lineHeight;
 
-      if (t.underline) {
-        const w = g.measureText(str).width;
-        let xStart = -w / 2;
-        if (t.perataan === 'left') xStart = 0;
-        else if (t.perataan === 'right') xStart = -w;
-        g.lineWidth = Math.max(1, fontSizePx * 0.08);
-        g.beginPath();
-        g.moveTo(xStart, fontSizePx * 0.52);
-        g.lineTo(xStart + w, fontSizePx * 0.52);
-        g.stroke();
-      }
-    } else {
-      // Melingkar Atas atau Melingkar Bawah
-      const baseDiam = Math.min(s.shapeWidth, s.shapeHeight) * pxPerMm;
-      const radius = Math.max(fontSizePx * 1.4, baseDiam / 2 - fontSizePx * 0.95 - (s.shapeStroke * 2 * pxPerMm));
+        lines.forEach((line, idx) => {
+          const yPos = (idx - (lines.length - 1) / 2) * stepY;
+          const chars = Array.from(line);
+          const widths = chars.map(ch => ctx.measureText(ch).width);
+          const totalW = widths.reduce((a, b) => a + b, 0) + Math.max(0, chars.length - 1) * spacing;
 
-      g.translate(tx, ty);
-      g.textAlign = 'center';
+          let startX = -totalW / 2;
+          if (t.align === 'left') startX = 0;
+          else if (t.align === 'right') startX = -totalW;
 
-      const chars = Array.from(str);
-      const charAngles = chars.map(ch => (g.measureText(ch).width * scaleX) / radius);
-      const totalAngle = charAngles.reduce((a, b) => a + b, 0);
+          let curX = startX;
+          ctx.textAlign = 'left';
+          chars.forEach((ch, ci) => {
+            ctx.fillText(ch, curX, yPos);
+            curX += widths[ci] + spacing;
+          });
 
-      if (t.bentuk === 'melingkar_atas') {
-        const baseAngle = -Math.PI / 2 + rotRad;
-        let startAngle = baseAngle - totalAngle / 2;
-        if (t.perataan === 'left') startAngle = baseAngle;
-        else if (t.perataan === 'right') startAngle = baseAngle - totalAngle;
-
-        let curr = startAngle;
-        chars.forEach((ch, idx) => {
-          const da = charAngles[idx];
-          const mid = curr + da / 2;
-          g.save();
-          g.rotate(mid);
-          g.translate(radius, 0);
-          g.rotate(Math.PI / 2);
-          g.scale(scaleX, scaleY);
-          g.fillText(ch, 0, 0);
-          g.restore();
-          curr += da;
+          if (t.underline && totalW > 0) {
+            ctx.beginPath();
+            ctx.lineWidth = Math.max(1, fontSize * 0.08);
+            const uy = yPos + fontSize * 0.48;
+            ctx.moveTo(startX, uy);
+            ctx.lineTo(startX + totalW, uy);
+            ctx.stroke();
+          }
         });
-
-        if (t.underline) {
-          g.lineWidth = Math.max(1, fontSizePx * 0.08);
-          g.beginPath();
-          g.arc(0, 0, Math.max(2, radius - fontSizePx * 0.55 * scaleY), startAngle, startAngle + totalAngle);
-          g.stroke();
-        }
       } else {
-        // melingkar_bawah (dibaca kiri ke kanan di sisi bawah lingkaran)
-        const baseAngle = Math.PI / 2 + rotRad;
-        let startAngle = baseAngle + totalAngle / 2;
-        if (t.perataan === 'left') startAngle = baseAngle;
-        else if (t.perataan === 'right') startAngle = baseAngle + totalAngle;
+        // Melingkar di Atas atau Melingkar di Bawah
+        const radius = Number(t.radius) || 90;
+        const singleLine = textStr.replace(/\n/g, ' ');
+        const chars = Array.from(singleLine);
+        const charWidths = chars.map(ch => ctx.measureText(ch).width * scaleX + spacing);
+        const totalArcLen = charWidths.reduce((a, b) => a + b, 0) - spacing;
+        const totalAngle = totalArcLen / radius;
 
-        let curr = startAngle;
-        chars.forEach((ch, idx) => {
-          const da = charAngles[idx];
-          const mid = curr - da / 2;
-          g.save();
-          g.rotate(mid);
-          g.translate(radius, 0);
-          g.rotate(-Math.PI / 2);
-          g.scale(scaleX, scaleY);
-          g.fillText(ch, 0, 0);
-          g.restore();
-          curr -= da;
-        });
+        ctx.textAlign = 'center';
 
-        if (t.underline) {
-          g.lineWidth = Math.max(1, fontSizePx * 0.08);
-          g.beginPath();
-          g.arc(0, 0, radius + fontSizePx * 0.55 * scaleY, startAngle - totalAngle, startAngle);
-          g.stroke();
+        if (t.shape === 'melingkar_atas') {
+          let curAngle = -Math.PI / 2 - totalAngle / 2;
+          if (t.align === 'left') curAngle = -Math.PI * 0.9;
+          else if (t.align === 'right') curAngle = -Math.PI * 0.1 - totalAngle;
+
+          chars.forEach((ch, i) => {
+            const rawW = ctx.measureText(ch).width;
+            const cAngle = charWidths[i] / radius;
+            const midAngle = curAngle + cAngle / 2;
+
+            ctx.save();
+            ctx.rotate(midAngle + Math.PI / 2);
+            ctx.translate(0, -radius);
+            ctx.scale(scaleX, scaleY);
+            ctx.fillText(ch, 0, 0);
+            if (t.underline) {
+              ctx.beginPath();
+              ctx.lineWidth = Math.max(1, fontSize * 0.08);
+              ctx.moveTo(-rawW / 2, fontSize * 0.48);
+              ctx.lineTo(rawW / 2, fontSize * 0.48);
+              ctx.stroke();
+            }
+            ctx.restore();
+            curAngle += cAngle;
+          });
+        } else {
+          // Melingkar di Bawah (terbaca tegak dari kiri ke kanan)
+          let curAngle = Math.PI / 2 + totalAngle / 2;
+          if (t.align === 'left') curAngle = Math.PI * 0.9;
+          else if (t.align === 'right') curAngle = Math.PI * 0.1 + totalAngle;
+
+          chars.forEach((ch, i) => {
+            const rawW = ctx.measureText(ch).width;
+            const cAngle = charWidths[i] / radius;
+            const midAngle = curAngle - cAngle / 2;
+
+            ctx.save();
+            ctx.rotate(midAngle - Math.PI / 2);
+            ctx.translate(0, radius);
+            ctx.scale(scaleX, scaleY);
+            ctx.fillText(ch, 0, 0);
+            if (t.underline) {
+              ctx.beginPath();
+              ctx.lineWidth = Math.max(1, fontSize * 0.08);
+              ctx.moveTo(-rawW / 2, fontSize * 0.48);
+              ctx.lineTo(rawW / 2, fontSize * 0.48);
+              ctx.stroke();
+            }
+            ctx.restore();
+            curAngle -= cAngle;
+          });
         }
       }
+
+      ctx.restore();
     }
-    g.restore();
-  }
 
-  function renderPreview() {
-    const s = state.settings;
-    // Skala tinggi agar tajam di layar Retina/Ponsel (area preview 90mm x 90mm)
-    const viewMm = Math.max(70, s.shapeWidth + 30, s.shapeHeight + 30);
-    const pxPerMm = 6;
-    const sizePx = Math.round(viewMm * pxPerMm);
-
-    if (canvas.width !== sizePx || canvas.height !== sizePx) {
-      canvas.width = sizePx;
-      canvas.height = sizePx;
+    // =========================================================================
+    // RENDER UI KONTROL
+    // =========================================================================
+    function renderAll() {
+      renderCanvas();
+      renderPreviewControls();
+      renderLineControls();
+      renderTextControls();
+      renderImageControls();
     }
-    drawStampToContext(ctx, sizePx, sizePx, pxPerMm, false);
 
-    $('previewMeta').innerHTML = `
-      <span>Kertas: <strong>${s.paperSize}</strong> (${s.paperWidth}×${s.paperHeight} mm)</span>
-      <span>•</span>
-      <span>Mode: <strong>${s.stampMode === 'negatif' ? 'Negatif' : 'Positif'}</strong></span>
-      <span>•</span>
-      <span>Grup: <strong>X ${s.groupX}mm, Y ${s.groupY}mm</strong></span>
-    `;
-  }
+    function renderPreviewControls() {
+      const s = state.settings;
+      const dims = getPaperDimensionsMm();
+      document.getElementById('paperSizeSelect').value = s.paperSize || 'A4';
+      document.getElementById('stampModeSelect').value = s.stampMode || 'positif';
+      document.getElementById('customPaperInputs').style.display = s.paperSize === 'Custom' ? 'grid' : 'none';
+      document.getElementById('customWidthInput').value = s.customWidthMm || 210;
+      document.getElementById('customHeightInput').value = s.customHeightMm || 297;
+      document.getElementById('valStampSizeMm').textContent = (s.stampSizeMm || 45) + ' mm';
+      document.getElementById('valGroupXY').textContent = `X: ${s.groupOffsetX || 0}, Y: ${s.groupOffsetY || 0}`;
+      document.getElementById('valGroupScale').textContent = (s.groupScale || 100) + '%';
+      document.getElementById('quickModeBtn').textContent = 'Mode: ' + (s.stampMode === 'negatif' ? 'Negatif' : 'Positif');
+      document.getElementById('metaInfo').textContent =
+        `Kertas: ${s.paperSize} (${dims.w}×${dims.h}mm) • Mode: ${s.stampMode === 'negatif' ? 'Negatif' : 'Positif'}`;
+      document.getElementById('metaSize').textContent = `Cetak: ${s.stampSizeMm || 45}×${s.stampSizeMm || 45} mm`;
 
-  // =========================================================================
-  // CETAK LANGSUNG DENGAN UKURAN KERTAS & MILIMETER AKURAT
-  // =========================================================================
-  function printStamp() {
-    const s = state.settings;
-    const paperW = Math.max(30, Number(s.paperWidth) || 210);
-    const paperH = Math.max(30, Number(s.paperHeight) || 297);
-
-    // 300 DPI = 11.811 px/mm (resolusi tajam siap film stempel)
-    const dpiPxPerMm = 11.811;
-    const printBoxMm = Math.max(s.shapeWidth, s.shapeHeight) + Math.max(Math.abs(s.groupX), Math.abs(s.groupY)) * 2 + 24;
-    const outWmm = Math.min(paperW, printBoxMm);
-    const outHmm = Math.min(paperH, printBoxMm);
-
-    const off = document.createElement('canvas');
-    off.width = Math.round(outWmm * dpiPxPerMm);
-    off.height = Math.round(outHmm * dpiPxPerMm);
-    drawStampToContext(off.getContext('2d'), off.width, off.height, dpiPxPerMm, true);
-
-    $('dynamicPrintStyle').textContent = `
-      @page { size: ${paperW}mm ${paperH}mm; margin: 0; }
-      #printArea { width: ${paperW}mm; height: ${paperH}mm; }
-      #printImg {
-        width: ${outWmm}mm;
-        height: ${outHmm}mm;
-        margin: 10mm auto 0 auto;
+      // Daftar Draft
+      const dList = document.getElementById('draftList');
+      if (!state.drafts.length) {
+        dList.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:6px;">Belum ada draft tersimpan</div>';
+      } else {
+        dList.innerHTML = state.drafts.map(d => `
+          <div class="list-item" onclick="loadDraft('${d.id}')">
+            <div class="list-item-title">📄 ${escapeHtml(d.name)} <span style="color:var(--muted);font-size:10px;">(${escapeHtml(d.date)})</span></div>
+            <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();loadDraft('${d.id}')">Muat</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteDraft('${d.id}', event)">✕</button>
+          </div>
+        `).join('');
       }
-    `;
-
-    const printImg = $('printImg');
-    printImg.onload = () => window.print();
-    printImg.src = off.toDataURL('image/png');
-  }
-
-  // =========================================================================
-  // SINKRONISASI UI DENGAN STATE
-  // =========================================================================
-  function getSelectedText() {
-    return state.texts.find(t => t.id === selectedTextId) || null;
-  }
-  function getSelectedImage() {
-    return state.images.find(im => im.id === selectedImageId) || null;
-  }
-
-  function syncUI() {
-    const s = state.settings;
-
-    // 1. Preview Controls
-    $('btnModePositif').className = 'btn' + (s.stampMode !== 'negatif' ? ' btn-active' : '');
-    $('btnModeNegatif').className = 'btn' + (s.stampMode === 'negatif' ? ' btn-active' : '');
-
-    document.querySelectorAll('[data-paper]').forEach(b => {
-      b.className = 'btn' + (b.dataset.paper === s.paperSize ? ' btn-active' : '');
-    });
-    $('customPaperBox').style.display = s.paperSize === 'Custom' ? 'grid' : 'none';
-    $('inpPaperW').value = s.paperWidth;
-    $('inpPaperH').value = s.paperHeight;
-    $('valGroupX').textContent = `${s.groupX} mm`;
-    $('valGroupY').textContent = `${s.groupY} mm`;
-
-    // Daftar Draft
-    const draftList = $('draftList');
-    if (!state.drafts.length) {
-      draftList.innerHTML = '<div style="font-size:12px;color:#64748b;padding:4px;">Belum ada draft tersimpan di Spreadsheet.</div>';
-    } else {
-      draftList.innerHTML = state.drafts.map(d => `
-        <div class="list-row">
-          <div class="info"><strong>${escapeHtml(d.nama)}</strong> <span style="color:#64748b;">(${escapeHtml(d.tanggal)})</span></div>
-          <button class="btn btn-sm btn-primary" data-load-draft="${d.id}">Muat</button>
-          <button class="btn btn-sm btn-danger" data-del-draft="${d.id}">✕</button>
-        </div>
-      `).join('');
     }
 
-    // 2. Bentuk Controls
-    document.querySelectorAll('[data-shape]').forEach(b => {
-      b.className = 'btn' + (b.dataset.shape === s.shapeType ? ' btn-active' : '');
-    });
-    $('valShapeW').textContent = s.shapeWidth;
-    $('valShapeH').textContent = s.shapeHeight;
-    $('valShapeStroke').textContent = Number(s.shapeStroke).toFixed(1);
-    $('chkInnerBorder').checked = !!s.shapeInnerBorder;
-
-    // 3. Tulisan Controls
-    const textList = $('textList');
-    if (!state.texts.length) {
-      textList.innerHTML = '<div style="font-size:12px;color:#64748b;padding:4px;">Belum ada tulisan. Klik "+ Tambah Tulisan".</div>';
-    } else {
-      textList.innerHTML = state.texts.map(t => `
-        <div class="list-row ${t.id === selectedTextId ? 'selected' : ''}" data-sel-text="${t.id}">
-          <div class="info">${escapeHtml(t.text || '(Kosong)')} <span style="color:#64748b;">[${t.bentuk.replace('_', ' ')}]</span></div>
-          <button class="btn btn-sm btn-danger" data-del-text="${t.id}">✕</button>
-        </div>
-      `).join('');
-    }
-
-    const activeTxt = getSelectedText();
-    $('textEditorCard').style.display = activeTxt ? 'flex' : 'none';
-    if (activeTxt) {
-      if (document.activeElement !== $('inpTextContent')) {
-        $('inpTextContent').value = activeTxt.text;
+    function renderLineControls() {
+      const list = document.getElementById('lineList');
+      const shapeLabels = {
+        lingkaran: 'Lingkaran', oval: 'Oval', segi_empat: 'Segi Empat',
+        segi_lima: 'Segi Lima', tanpa_bentuk: 'Tanpa Bentuk'
+      };
+      if (!state.lines.length) {
+        list.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:6px;">Belum ada garis</div>';
+      } else {
+        list.innerHTML = state.lines.map((l, idx) => `
+          <div class="list-item ${l.id === selectedLineId ? 'selected' : ''}" onclick="selectedLineId='${l.id}';renderAll();">
+            <div class="list-item-title">⭕ Garis ${idx + 1}: ${shapeLabels[l.shape] || l.shape} (${l.width}×${l.height})</div>
+          </div>
+        `).join('');
       }
-      document.querySelectorAll('[data-textshape]').forEach(b => {
-        b.className = 'btn btn-sm' + (b.dataset.textshape === activeTxt.bentuk ? ' btn-active' : '');
-      });
-      document.querySelectorAll('[data-align]').forEach(b => {
-        b.className = 'btn btn-sm' + (b.dataset.align === activeTxt.perataan ? ' btn-active' : '');
-      });
-      $('selFont').value = activeTxt.font;
-      $('btnBold').className = 'btn btn-sm' + (activeTxt.bold ? ' btn-active' : '');
-      $('btnItalic').className = 'btn btn-sm' + (activeTxt.italic ? ' btn-active' : '');
-      $('btnUnderline').className = 'btn btn-sm' + (activeTxt.underline ? ' btn-active' : '');
-      $('valTxtX').textContent = `${activeTxt.x} mm`;
-      $('valTxtY').textContent = `${activeTxt.y} mm`;
-      $('valTxtSize').textContent = activeTxt.ukuran;
-      $('valTxtW').textContent = `${activeTxt.lebar}%`;
-      $('valTxtH').textContent = `${activeTxt.tinggi}%`;
-      $('valTxtRot').textContent = `${activeTxt.putar}°`;
+
+      const l = getSelectedLine();
+      document.getElementById('lineEditorCard').style.display = l ? 'flex' : 'none';
+      if (!l) return;
+      document.getElementById('lineShapeSelect').value = l.shape;
+      document.getElementById('valLineW').textContent = l.width;
+      document.getElementById('valLineH').textContent = l.height;
+      document.getElementById('valLineStroke').textContent = l.strokeWidth;
+      document.getElementById('valLineRot').textContent = (l.rotate || 0) + '°';
+      document.getElementById('valLineXY').textContent = `X: ${l.x || 0}, Y: ${l.y || 0}`;
     }
 
-    // Daftar Format Tulisan
-    const formatList = $('formatList');
-    if (!state.formats.length) {
-      formatList.innerHTML = '<div style="font-size:12px;color:#64748b;padding:4px;">Belum ada format tersimpan di Spreadsheet.</div>';
-    } else {
-      formatList.innerHTML = state.formats.map(f => `
-        <div class="list-row">
-          <div class="info"><strong>${escapeHtml(f.nama)}</strong> <span style="color:#64748b;">(${escapeHtml(f.font)}, ${f.ukuran})</span></div>
-          <button class="btn btn-sm btn-primary" data-apply-fmt="${f.id}">Terapkan</button>
-          <button class="btn btn-sm btn-danger" data-del-fmt="${f.id}">✕</button>
-        </div>
-      `).join('');
-    }
-
-    // 4. Gambar Controls
-    const imgList = $('imageList');
-    if (!state.images.length) {
-      imgList.innerHTML = '<div style="font-size:12px;color:#64748b;padding:4px;">Belum ada gambar diimpor.</div>';
-    } else {
-      imgList.innerHTML = state.images.map(im => `
-        <div class="list-row ${im.id === selectedImageId ? 'selected' : ''}" data-sel-img="${im.id}">
-          <div class="info">🖼️ ${escapeHtml(im.nama)}</div>
-          <button class="btn btn-sm btn-danger" data-del-img="${im.id}">✕</button>
-        </div>
-      `).join('');
-    }
-
-    const activeImg = getSelectedImage();
-    $('imageEditorCard').style.display = activeImg ? 'flex' : 'none';
-    if (activeImg) {
-      $('chkImgRemoveBg').checked = !!activeImg.hapusBg;
-      $('chkImgBlack').checked = !!activeImg.hitamOtomatis;
-      $('valImgX').textContent = `${activeImg.x} mm`;
-      $('valImgY').textContent = `${activeImg.y} mm`;
-      $('valImgW').textContent = activeImg.lebar;
-      $('valImgH').textContent = activeImg.tinggi;
-      $('valImgRot').textContent = `${activeImg.putar}°`;
-    }
-  }
-
-  function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[m]));
-  }
-
-  function round1(n) { return Math.round(n * 10) / 10; }
-
-  // =========================================================================
-  // AKSI PUSH BUTTON (MENDUKUNG KLIK & TEKAN TAHAN DI PONSEL/DESKTOP)
-  // =========================================================================
-  function applyHoldAction(action, rawDelta) {
-    const s = state.settings;
-    const t = getSelectedText();
-    const im = getSelectedImage();
-    const gStep = Number($('selGroupStep').value) || 1;
-
-    switch (action) {
-      case 'groupX': s.groupX = round1(s.groupX + rawDelta * gStep); break;
-      case 'groupY': s.groupY = round1(s.groupY + rawDelta * gStep); break;
-      case 'shapeWidth':
-        s.shapeWidth = Math.max(10, Math.min(150, round1(s.shapeWidth + rawDelta)));
-        if (s.shapeType === 'lingkaran') s.shapeHeight = s.shapeWidth;
-        break;
-      case 'shapeHeight':
-        s.shapeHeight = Math.max(10, Math.min(150, round1(s.shapeHeight + rawDelta)));
-        if (s.shapeType === 'lingkaran') s.shapeWidth = s.shapeHeight;
-        break;
-      case 'shapeStroke':
-        s.shapeStroke = Math.max(0.2, Math.min(5, round1(s.shapeStroke + rawDelta)));
-        break;
-      case 'txtX': if (t) t.x = round1(t.x + rawDelta); break;
-      case 'txtY': if (t) t.y = round1(t.y + rawDelta); break;
-      case 'txtSize': if (t) t.ukuran = Math.max(3, Math.min(60, round1(t.ukuran + rawDelta))); break;
-      case 'txtWidth': if (t) t.lebar = Math.max(20, Math.min(300, Math.round(t.lebar + rawDelta))); break;
-      case 'txtHeight': if (t) t.tinggi = Math.max(20, Math.min(300, Math.round(t.tinggi + rawDelta))); break;
-      case 'txtRotate': if (t) t.putar = ((t.putar + rawDelta) % 360 + 360) % 360; break;
-      case 'imgX': if (im) im.x = round1(im.x + rawDelta); break;
-      case 'imgY': if (im) im.y = round1(im.y + rawDelta); break;
-      case 'imgW': if (im) im.lebar = Math.max(3, Math.min(120, round1(im.lebar + rawDelta))); break;
-      case 'imgH': if (im) im.tinggi = Math.max(3, Math.min(120, round1(im.tinggi + rawDelta))); break;
-      case 'imgRot': if (im) im.putar = ((im.putar + rawDelta) % 360 + 360) % 360; break;
-    }
-    syncUI();
-    schedulePush();
-  }
-
-  let holdInterval = null;
-  let holdTimeout = null;
-  function stopHold() {
-    clearTimeout(holdTimeout);
-    clearInterval(holdInterval);
-  }
-
-  document.querySelectorAll('[data-hold]').forEach(btn => {
-    const startHold = (e) => {
-      e.preventDefault();
-      const act = btn.dataset.hold;
-      const delta = Number(btn.dataset.delta);
-      applyHoldAction(act, delta);
-      stopHold();
-      holdTimeout = setTimeout(() => {
-        holdInterval = setInterval(() => applyHoldAction(act, delta), 75);
-      }, 320);
-    };
-    btn.addEventListener('pointerdown', startHold);
-    btn.addEventListener('pointerup', stopHold);
-    btn.addEventListener('pointerleave', stopHold);
-    btn.addEventListener('pointercancel', stopHold);
-  });
-
-  // =========================================================================
-  // EVENT LISTENERS ANTARMUKA
-  // =========================================================================
-  // Navigasi Tab
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-      btn.classList.add('active');
-      $('tab-' + btn.dataset.tab).classList.add('active');
-    });
-  });
-
-  // Tab 1: Preview
-  $('btnPrint').addEventListener('click', printStamp);
-  $('btnModePositif').addEventListener('click', () => { state.settings.stampMode = 'positif'; syncUI(); schedulePush(); });
-  $('btnModeNegatif').addEventListener('click', () => { state.settings.stampMode = 'negatif'; syncUI(); schedulePush(); });
-
-  document.querySelectorAll('[data-paper]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const p = btn.dataset.paper;
-      state.settings.paperSize = p;
-      if (p === 'A4') { state.settings.paperWidth = 210; state.settings.paperHeight = 297; }
-      else if (p === 'F4') { state.settings.paperWidth = 215; state.settings.paperHeight = 330; }
-      syncUI(); schedulePush();
-    });
-  });
-
-  $('inpPaperW').addEventListener('input', (e) => { state.settings.paperWidth = Number(e.target.value) || 210; renderPreview(); schedulePush(); });
-  $('inpPaperH').addEventListener('input', (e) => { state.settings.paperHeight = Number(e.target.value) || 297; renderPreview(); schedulePush(); });
-  $('btnGroupReset').addEventListener('click', () => { state.settings.groupX = 0; state.settings.groupY = 0; syncUI(); schedulePush(); });
-
-  // Simpan & Muat Draft
-  $('btnSaveDraft').addEventListener('click', () => {
-    const nama = $('inpDraftName').value.trim() || ('Draft ' + (state.drafts.length + 1));
-    const snapshot = {
-      settings: state.settings,
-      texts: state.texts,
-      images: state.images
-    };
-    const now = new Date();
-    const tgl = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    state.drafts.unshift({
-      id: 'drf_' + Date.now(),
-      nama,
-      tanggal: tgl,
-      dataJson: JSON.stringify(snapshot)
-    });
-    $('inpDraftName').value = '';
-    syncUI();
-    schedulePush();
-  });
-
-  $('draftList').addEventListener('click', (e) => {
-    const loadId = e.target.dataset.loadDraft;
-    const delId = e.target.dataset.delDraft;
-    if (loadId) {
-      const d = state.drafts.find(x => x.id === loadId);
-      if (!d) return;
-      try {
-        const parsed = JSON.parse(d.dataJson);
-        if (parsed.settings) state.settings = parsed.settings;
-        if (Array.isArray(parsed.texts)) state.texts = parsed.texts;
-        if (Array.isArray(parsed.images)) state.images = parsed.images;
-        selectedTextId = state.texts.length ? state.texts[0].id : null;
-        selectedImageId = state.images.length ? state.images[0].id : null;
-        syncUI(); schedulePush();
-      } catch (_) {}
-    } else if (delId) {
-      state.drafts = state.drafts.filter(x => x.id !== delId);
-      syncUI(); schedulePush();
-    }
-  });
-
-  // Tab 2: Bentuk
-  document.querySelectorAll('[data-shape]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      state.settings.shapeType = btn.dataset.shape;
-      if (state.settings.shapeType === 'lingkaran') {
-        state.settings.shapeHeight = state.settings.shapeWidth;
-      } else if (state.settings.shapeType === 'oval' && state.settings.shapeWidth === state.settings.shapeHeight) {
-        state.settings.shapeWidth = 50;
-        state.settings.shapeHeight = 32;
-      } else if (state.settings.shapeType === 'segiempat' && state.settings.shapeWidth === state.settings.shapeHeight) {
-        state.settings.shapeWidth = 55;
-        state.settings.shapeHeight = 25;
+    function renderTextControls() {
+      const list = document.getElementById('textList');
+      if (!state.texts.length) {
+        list.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:6px;">Belum ada tulisan</div>';
+      } else {
+        list.innerHTML = state.texts.map((t, idx) => `
+          <div class="list-item ${t.id === selectedTextId ? 'selected' : ''}" onclick="selectedTextId='${t.id}';renderAll();">
+            <div class="list-item-title">🔤 ${idx + 1}. ${escapeHtml(t.content.replace(/\n/g, ' ')) || '(Kosong)'}</div>
+          </div>
+        `).join('');
       }
-      syncUI(); schedulePush();
-    });
-  });
-  $('chkInnerBorder').addEventListener('change', (e) => {
-    state.settings.shapeInnerBorder = e.target.checked;
-    schedulePush();
-  });
 
-  // Tab 3: Tulisan
-  $('btnAddText').addEventListener('click', () => {
-    const id = 'txt_' + Date.now();
-    state.texts.push({
-      id, text: 'TULISAN BARU', bentuk: 'mendatar', perataan: 'center',
-      font: 'Arial', bold: true, italic: false, underline: false,
-      x: 0, y: 0, ukuran: 10, lebar: 100, tinggi: 100, putar: 0
-    });
-    selectedTextId = id;
-    syncUI(); schedulePush();
-  });
-
-  $('textList').addEventListener('click', (e) => {
-    const delId = e.target.dataset.delText;
-    if (delId) {
-      state.texts = state.texts.filter(t => t.id !== delId);
-      if (selectedTextId === delId) selectedTextId = state.texts.length ? state.texts[0].id : null;
-      syncUI(); schedulePush();
-      return;
-    }
-    const row = e.target.closest('[data-sel-text]');
-    if (row) {
-      selectedTextId = row.dataset.selText;
-      syncUI();
-    }
-  });
-
-  $('inpTextContent').addEventListener('input', (e) => {
-    const t = getSelectedText(); if (!t) return;
-    t.text = e.target.value;
-    syncUI(); schedulePush();
-  });
-
-  document.querySelectorAll('[data-textshape]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const t = getSelectedText(); if (!t) return;
-      t.bentuk = btn.dataset.textshape;
-      syncUI(); schedulePush();
-    });
-  });
-
-  document.querySelectorAll('[data-align]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const t = getSelectedText(); if (!t) return;
-      t.perataan = btn.dataset.align;
-      syncUI(); schedulePush();
-    });
-  });
-
-  $('selFont').addEventListener('change', (e) => {
-    const t = getSelectedText(); if (!t) return;
-    t.font = e.target.value;
-    schedulePush();
-  });
-  $('btnBold').addEventListener('click', () => { const t = getSelectedText(); if (!t) return; t.bold = !t.bold; syncUI(); schedulePush(); });
-  $('btnItalic').addEventListener('click', () => { const t = getSelectedText(); if (!t) return; t.italic = !t.italic; syncUI(); schedulePush(); });
-  $('btnUnderline').addEventListener('click', () => { const t = getSelectedText(); if (!t) return; t.underline = !t.underline; syncUI(); schedulePush(); });
-  $('btnTxtPosReset').addEventListener('click', () => { const t = getSelectedText(); if (!t) return; t.x = 0; t.y = 0; syncUI(); schedulePush(); });
-
-  // Simpan & Terapkan Format Tulisan
-  $('btnSaveFormat').addEventListener('click', () => {
-    const t = getSelectedText(); if (!t) return;
-    const nama = $('inpFormatName').value.trim() || ('Format ' + (state.formats.length + 1));
-    state.formats.unshift({
-      id: 'fmt_' + Date.now(),
-      nama,
-      bentuk: t.bentuk,
-      perataan: t.perataan,
-      font: t.font,
-      bold: t.bold,
-      italic: t.italic,
-      underline: t.underline,
-      ukuran: t.ukuran,
-      lebar: t.lebar,
-      tinggi: t.tinggi,
-      putar: t.putar
-    });
-    $('inpFormatName').value = '';
-    syncUI(); schedulePush();
-  });
-
-  $('formatList').addEventListener('click', (e) => {
-    const applyId = e.target.dataset.applyFmt;
-    const delId = e.target.dataset.delFmt;
-    if (applyId) {
-      const f = state.formats.find(x => x.id === applyId);
       const t = getSelectedText();
-      if (!f || !t) return;
-      t.bentuk = f.bentuk;
-      t.perataan = f.perataan;
-      t.font = f.font;
-      t.bold = f.bold;
-      t.italic = f.italic;
-      t.underline = f.underline;
-      t.ukuran = f.ukuran;
-      t.lebar = f.lebar;
-      t.tinggi = f.tinggi;
-      t.putar = f.putar;
-      syncUI(); schedulePush();
-    } else if (delId) {
-      state.formats = state.formats.filter(x => x.id !== delId);
-      syncUI(); schedulePush();
-    }
-  });
+      document.getElementById('textEditorCard').style.display = t ? 'flex' : 'none';
+      if (t) {
+        const textArea = document.getElementById('textContentInput');
+        if (document.activeElement !== textArea) textArea.value = t.content;
+        document.getElementById('textShapeSelect').value = t.shape;
+        document.getElementById('textFontSelect').value = t.font;
 
-  // Tab 4: Import Gambar
-  $('btnTriggerImport').addEventListener('click', () => $('inpImageFile').click());
-  $('inpImageFile').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    compressImportedImage(file, (dataUrl, w, h) => {
-      const id = 'img_' + Date.now();
-      const baseMm = 16;
-      const aspect = w / Math.max(1, h);
-      state.images.push({
-        id,
-        nama: file.name,
-        dataUrl,
-        hapusBg: true,
-        hitamOtomatis: true,
-        x: 0,
-        y: 0,
-        lebar: round1(baseMm * (aspect >= 1 ? 1 : aspect)),
-        tinggi: round1(baseMm * (aspect >= 1 ? 1 / aspect : 1)),
-        putar: 0
-      });
-      selectedImageId = id;
-      $('inpImageFile').value = '';
-      syncUI(); schedulePush();
+        document.getElementById('btnAlignLeft').classList.toggle('active-toggle', t.align === 'left');
+        document.getElementById('btnAlignCenter').classList.toggle('active-toggle', t.align === 'center');
+        document.getElementById('btnAlignRight').classList.toggle('active-toggle', t.align === 'right');
+
+        document.getElementById('btnBold').classList.toggle('active-toggle', !!t.bold);
+        document.getElementById('btnItalic').classList.toggle('active-toggle', !!t.italic);
+        document.getElementById('btnUnderline').classList.toggle('active-toggle', !!t.underline);
+
+        document.getElementById('valTextSize').textContent = t.fontSize;
+        document.getElementById('valTextSpace').textContent = t.letterSpacing;
+        document.getElementById('valTextLineH').textContent = t.lineHeight;
+        document.getElementById('valTextRot').textContent = (t.rotate || 0) + '°';
+        document.getElementById('valTextScaleX').textContent = (t.scaleX || 100) + '%';
+        document.getElementById('valTextScaleY').textContent = (t.scaleY || 100) + '%';
+        document.getElementById('valTextRadius').textContent = t.radius || 90;
+        document.getElementById('valTextXY').textContent = `X: ${t.x || 0}, Y: ${t.y || 0}`;
+        document.getElementById('textRadiusBox').style.display = t.shape === 'mendatar' ? 'none' : 'block';
+      }
+
+      // Daftar Format Tulisan Tersimpan
+      const fList = document.getElementById('formatList');
+      if (!state.textFormats.length) {
+        fList.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:6px;">Belum ada format tersimpan</div>';
+      } else {
+        fList.innerHTML = state.textFormats.map(f => `
+          <div class="list-item" onclick="applyTextFormat('${f.id}')">
+            <div class="list-item-title">🎨 ${escapeHtml(f.name)} <span style="color:var(--muted);font-size:10px;">(${escapeHtml(f.font)}, ${f.fontSize}px)</span></div>
+            <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();applyTextFormat('${f.id}')">Pakai</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteTextFormat('${f.id}', event)">✕</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderImageControls() {
+      const list = document.getElementById('imageList');
+      if (!state.images.length) {
+        list.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:6px;">Belum ada gambar diimpor</div>';
+      } else {
+        list.innerHTML = state.images.map((img, idx) => `
+          <div class="list-item ${img.id === selectedImageId ? 'selected' : ''}" onclick="selectedImageId='${img.id}';renderAll();">
+            <div class="list-item-title">🖼️ ${idx + 1}. ${escapeHtml(img.name)}</div>
+          </div>
+        `).join('');
+      }
+
+      const imgObj = getSelectedImage();
+      document.getElementById('imageEditorCard').style.display = imgObj ? 'flex' : 'none';
+      if (!imgObj) return;
+      document.getElementById('optRemoveBg').checked = !!imgObj.removeBg;
+      document.getElementById('optAutoBlack').checked = !!imgObj.autoBlack;
+      document.getElementById('valImgW').textContent = imgObj.width;
+      document.getElementById('valImgH').textContent = imgObj.height;
+      document.getElementById('valImgRot').textContent = (imgObj.rotate || 0) + '°';
+      document.getElementById('valImgXY').textContent = `X: ${imgObj.x || 0}, Y: ${imgObj.y || 0}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // INISIALISASI APLIKASI
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      setupHoldButtons();
+      renderAll();
+
+      if (!isGasConfigured()) {
+        document.getElementById('configWarning').style.display = 'block';
+        setSyncStatus('error', 'URL belum dipasang');
+      } else {
+        setSyncStatus('syncing', 'Menarik data awal...');
+        pullFromServer();
+        setInterval(pullFromServer, SYNC_INTERVAL_MS);
+      }
     });
-  });
-
-  $('imageList').addEventListener('click', (e) => {
-    const delId = e.target.dataset.delImg;
-    if (delId) {
-      state.images = state.images.filter(im => im.id !== delId);
-      if (selectedImageId === delId) selectedImageId = state.images.length ? state.images[0].id : null;
-      syncUI(); schedulePush();
-      return;
-    }
-    const row = e.target.closest('[data-sel-img]');
-    if (row) {
-      selectedImageId = row.dataset.selImg;
-      syncUI();
-    }
-  });
-
-  $('chkImgRemoveBg').addEventListener('change', (e) => {
-    const im = getSelectedImage(); if (!im) return;
-    im.hapusBg = e.target.checked;
-    schedulePush();
-  });
-  $('chkImgBlack').addEventListener('change', (e) => {
-    const im = getSelectedImage(); if (!im) return;
-    im.hitamOtomatis = e.target.checked;
-    schedulePush();
-  });
-  $('btnImgPosReset').addEventListener('click', () => {
-    const im = getSelectedImage(); if (!im) return;
-    im.x = 0; im.y = 0; syncUI(); schedulePush();
-  });
-
-  // =========================================================================
-  // INISIALISASI & POLLING OTOMATIS 4 DETIK
-  // =========================================================================
-  syncUI();
-  renderPreview();
-  pullFromSheets();
-  setInterval(pullFromSheets, SYNC_INTERVAL_MS);
-})();
-</script>
+  </script>
 </body>
 </html>
