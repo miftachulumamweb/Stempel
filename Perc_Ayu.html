@@ -524,22 +524,6 @@
             <div id="activeStampMeta" class="row" style="margin-top:4px;">
               <input type="text" id="activeStampName" placeholder="Nama stempel" oninput="renameActiveStamp(this.value)" style="flex:1;" />
             </div>
-            <div class="stepper">
-              <span class="stepper-label">Posisi di Kertas X</span>
-              <button class="push-btn" data-hold="moveStampOnPaper(-2,0)">−</button>
-              <span class="stepper-val" id="valPaperX">50 mm</span>
-              <button class="push-btn" data-hold="moveStampOnPaper(2,0)">+</button>
-            </div>
-            <div class="stepper">
-              <span class="stepper-label">Posisi di Kertas Y</span>
-              <button class="push-btn" data-hold="moveStampOnPaper(0,-2)">−</button>
-              <span class="stepper-val" id="valPaperY">50 mm</span>
-              <button class="push-btn" data-hold="moveStampOnPaper(0,2)">+</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Ubah Posisi & Ukuran Semua Item (Grup)</div>
             <div class="dpad-wrap">
               <div>
                 <div style="font-size:12px;font-weight:600;margin-bottom:4px;">Posisi Grup</div>
@@ -568,6 +552,7 @@
               <button class="push-btn" data-hold="scaleGroup(0.95)">−</button>
               <span class="stepper-val" id="valGroupScale">100%</span>
               <button class="push-btn" data-hold="scaleGroup(1.05)">+</button>
+            </div>            
             </div>
           </div>
 
