@@ -1,2495 +1,2221 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Pembuat Stempel Online — Multi-Perangkat</title>
-<style>
-  :root {
-    --bg: #0f172a;
-    --panel: #1e293b;
-    --card: #273549;
-    --border: #334155;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --accent-dark: #0284c7;
-    --danger: #ef4444;
-    --success: #22c55e;
-    --warn: #f59e0b;
-  }
-
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-  html, body {
-    margin: 0;
-    padding: 0;
-    height: 100%;
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    overflow: hidden;
-  }
-
-  /* ===== LAYOUT UTAMA ===== */
-  .app-shell {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
-  }
-
-  .topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 12px;
-    background: #0b1222;
-    border-bottom: 1px solid var(--border);
-    flex-wrap: wrap;
-    z-index: 20;
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 700;
-    font-size: 15px;
-    white-space: nowrap;
-  }
-
-  .sync-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    padding: 4px 9px;
-    border-radius: 999px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    color: var(--muted);
-  }
-  .sync-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--warn);
-  }
-  .sync-badge.online .sync-dot { background: var(--success); }
-  .sync-badge.syncing .sync-dot { background: var(--accent); animation: pulse 0.8s infinite; }
-  .sync-badge.error .sync-dot { background: var(--danger); }
-
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
-
-  .top-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-
-  .workspace {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  /* Sidebar Desktop */
-  .sidebar {
-    width: 390px;
-    min-width: 340px;
-    max-width: 440px;
-    background: var(--panel);
-    border-right: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .tabs {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    background: #141e30;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .tab-btn {
-    background: transparent;
-    border: none;
-    color: var(--muted);
-    padding: 10px 4px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    border-bottom: 2px solid transparent;
-    transition: all 0.15s;
-  }
-  .tab-btn.active {
-    color: var(--accent);
-    border-bottom-color: var(--accent);
-    background: rgba(56, 189, 248, 0.08);
-  }
-
-  .tab-content {
-    flex: 1;
-    overflow-y: auto;
-    padding: 12px;
-    display: none;
-  }
-  .tab-content.active { display: block; }
-
-  /* Area Kanvas Preview */
-  .stage-wrap {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    background: #131c2e;
-    position: relative;
-  }
-
-  .stage-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 6px 12px;
-    background: rgba(15, 23, 42, 0.85);
-    border-bottom: 1px solid var(--border);
-    font-size: 12px;
-    flex-wrap: wrap;
-  }
-
-  .stage-viewport {
-    flex: 1;
-    overflow: auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background-image:
-      linear-gradient(45deg, #1b2538 25%, transparent 25%),
-      linear-gradient(-45deg, #1b2538 25%, transparent 25%),
-      linear-gradient(45deg, transparent 75%, #1b2538 75%),
-      linear-gradient(-45deg, transparent 75%, #1b2538 75%);
-    background-size: 20px 20px;
-    background-position: 0 0, 0 10px, 10px -10px, -10px 0;
-  }
-
-  .paper-frame {
-    position: relative;
-    background: #ffffff;
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
-    transform-origin: center center;
-    transition: box-shadow 0.2s;
-  }
-
-  .paper-dim-tag {
-    position: absolute;
-    top: -24px;
-    left: 0;
-    font-size: 11px;
-    color: #cbd5e1;
-    background: rgba(15, 23, 42, 0.9);
-    padding: 2px 8px;
-    border-radius: 4px;
-    white-space: nowrap;
-    pointer-events: none;
-  }
-
-  /* ===== KOMPONEN UI ===== */
-  .section {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px;
-    margin-bottom: 10px;
-  }
-
-  .section-title {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    color: var(--accent);
-    margin: 0 0 8px 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 7px;
-    flex-wrap: wrap;
-  }
-  .row:last-child { margin-bottom: 0; }
-
-  .label {
-    font-size: 12px;
-    color: var(--muted);
-    min-width: 92px;
-  }
-
-  .val-pill {
-    font-size: 11px;
-    font-family: ui-monospace, SFMono-Regular, monospace;
-    background: #0f172a;
-    border: 1px solid var(--border);
-    padding: 4px 7px;
-    border-radius: 6px;
-    min-width: 54px;
-    text-align: center;
-    color: var(--text);
-  }
-
-  input[type="text"], input[type="number"], select, textarea {
-    background: #0f172a;
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 6px 8px;
-    font-size: 12px;
-    outline: none;
-    width: 100%;
-  }
-  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-  textarea { resize: vertical; min-height: 54px; font-family: inherit; }
-
-  .btn {
-    background: #334155;
-    color: var(--text);
-    border: 1px solid #475569;
-    border-radius: 6px;
-    padding: 6px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    user-select: none;
-    touch-action: manipulation;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    transition: background 0.12s, transform 0.05s;
-  }
-  .btn:hover { background: #475569; }
-  .btn:active { transform: scale(0.96); }
-  .btn.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
-  .btn.primary:hover { background: #0369a1; }
-  .btn.success { background: #15803d; border-color: #22c55e; color: #fff; }
-  .btn.danger { background: #991b1b; border-color: #ef4444; color: #fff; }
-  .btn.active { background: var(--accent); color: #0f172a; border-color: #7dd3fc; }
-  .btn.sm { padding: 4px 8px; font-size: 11px; }
-  .btn.xs { padding: 3px 7px; font-size: 11px; min-width: 28px; }
-  .btn.block { width: 100%; }
-
-  /* D-Pad Push Buttons */
-  .dpad {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 4px;
-    max-width: 210px;
-  }
-  .dpad .btn { padding: 6px 4px; font-size: 11px; }
-
-  .stepper {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-
-  .item-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    max-height: 155px;
-    overflow-y: auto;
-    padding-right: 2px;
-  }
-
-  .list-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 6px 8px;
-    border-radius: 6px;
-    background: #162032;
-    border: 1px solid var(--border);
-    cursor: pointer;
-    font-size: 12px;
-  }
-  .list-item.selected {
-    border-color: var(--accent);
-    background: rgba(56, 189, 248, 0.14);
-  }
-  .list-item-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    flex: 1;
-  }
-
-  .empty-hint {
-    font-size: 11px;
-    color: var(--muted);
-    text-align: center;
-    padding: 10px;
-    border: 1px dashed var(--border);
-    border-radius: 6px;
-  }
-
-  .alert-banner {
-    background: rgba(245, 158, 11, 0.15);
-    border-bottom: 1px solid var(--warn);
-    color: #fde68a;
-    padding: 6px 12px;
-    font-size: 12px;
-    text-align: center;
-    display: none;
-  }
-  .alert-banner.show { display: block; }
-
-  /* ===== RESPONSIVE PONSEL OTOMATIS ===== */
-  @media (max-width: 900px) {
-    .workspace {
-      flex-direction: column-reverse;
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pembuat Stempel Online — Multi-Perangkat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400;0,700;1,400;1,700&family=Montserrat:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Oswald:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Roboto+Slab:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --panel: #ffffff;
+      --border: #d8e0ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warn: #d97706;
+      --radius: 10px;
     }
-    .stage-wrap {
-      flex: 0 0 43vh;
-      min-height: 210px;
-      border-bottom: 2px solid var(--border);
-    }
-    .sidebar {
-      width: 100%;
-      max-width: none;
-      min-width: 0;
-      flex: 1;
-      border-right: none;
-    }
-    .stage-viewport { padding: 12px; }
-    .brand span.title-long { display: none; }
-  }
 
-  /* ===== MODE CETAK LANGSUNG 1:1 MM ===== */
-  #print-root { display: none; }
-
-  @media print {
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      background: #fff !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      overflow: visible !important;
-      width: auto !important;
-      height: auto !important;
+      margin: 0; padding: 0;
+      font-family: 'Arimo', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100%;
+      overflow: hidden;
     }
-    .app-shell { display: none !important; }
-    #print-root {
-      display: block !important;
-      margin: 0 !important;
-      padding: 0 !important;
+
+    /* Header */
+    .topbar {
+      height: 52px;
+      background: #0f172a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
+      z-index: 20;
     }
-    #print-root svg {
-      display: block !important;
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 15px; white-space: nowrap;
     }
-  }
-</style>
-<style id="dynamic-page-style"></style>
+    .sync-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; padding: 4px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.12); color: #e2e8f0;
+    }
+    .sync-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #94a3b8;
+    }
+    .sync-dot.online { background: #22c55e; }
+    .sync-dot.syncing { background: #f59e0b; animation: pulse 1s infinite; }
+    .sync-dot.error { background: #ef4444; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .top-actions {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      user-select: none;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .btn:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-danger { background: #fee2e2; color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-dark { background: #1e293b; color: #fff; border-color: #334155; }
+    .btn-dark:hover { background: #334155; }
+    .btn-active { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+    .btn-xs { padding: 3px 6px; font-size: 11px; min-width: 28px; }
+
+    /* Main Workspace (Desktop default) */
+    .workspace {
+      display: flex;
+      height: calc(100vh - 52px);
+      width: 100%;
+    }
+
+    /* Preview Pane */
+    .preview-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #cbd5e1;
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .preview-toolbar {
+      background: rgba(255,255,255,0.92);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .preview-toolbar .grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .canvas-viewport {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background-image:
+        linear-gradient(45deg, #d5dde7 25%, transparent 25%),
+        linear-gradient(-45deg, #d5dde7 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #d5dde7 75%),
+        linear-gradient(-45deg, transparent 75%, #d5dde7 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+    .sheet-frame {
+      background: #fff;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25);
+      display: inline-block;
+      line-height: 0;
+      transition: transform 0.1s;
+    }
+    .stamp-info-bar {
+      background: rgba(15, 23, 42, 0.85);
+      color: #f1f5f9;
+      font-size: 11px;
+      padding: 4px 12px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Controls Sidebar */
+    .sidebar {
+      width: 420px;
+      max-width: 46vw;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 11px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #fff;
+    }
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: none;
+    }
+    .tab-content.active { display: block; }
+
+    /* Cards & Controls inside Sidebar */
+    .card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .row {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 7px; flex-wrap: wrap;
+    }
+    .row:last-child { margin-bottom: 0; }
+    .row-between { justify-content: space-between; }
+    .label {
+      font-size: 11px; font-weight: 600; color: var(--muted); min-width: 78px;
+    }
+    input[type="text"], input[type="number"], select, textarea {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    input[type="text"], select, textarea { flex: 1; min-width: 0; }
+    input[type="number"] { width: 70px; }
+    textarea { resize: vertical; min-height: 48px; }
+
+    /* Push Button Steppers & Directional Pad */
+    .stepper {
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .stepper-val {
+      min-width: 44px; text-align: center; font-size: 11px; font-weight: 700;
+      background: #f1f5f9; border-radius: 5px; padding: 4px 6px;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      width: 100%;
+    }
+    .dpad .btn { padding: 6px 2px; font-size: 11px; }
+
+    /* Lists */
+    .item-list {
+      display: flex; flex-direction: column; gap: 5px;
+      max-height: 160px; overflow-y: auto;
+    }
+    .list-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px;
+      font-size: 12px; cursor: pointer; background: #f8fafc;
+    }
+    .list-item.selected {
+      border-color: var(--primary); background: #eff6ff; font-weight: 700;
+    }
+    .list-item-title {
+      flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+
+    /* Mobile Automatic Layout */
+    @media (max-width: 900px) {
+      .workspace {
+        flex-direction: column;
+      }
+      .preview-pane {
+        flex: none;
+        height: 42vh;
+        border-bottom: 2px solid #94a3b8;
+      }
+      .canvas-viewport { padding: 10px; }
+      .sidebar {
+        width: 100%;
+        max-width: 100%;
+        flex: 1;
+        height: 58vh;
+        border-left: none;
+      }
+      .brand span.hide-sm { display: none; }
+      .btn { padding: 7px 10px; }
+      .dpad .btn { padding: 9px 2px; font-size: 12px; }
+    }
+
+    /* Print Exact 1:1 mm Output */
+    #printArea { display: none; }
+    @media print {
+      body * { visibility: hidden !important; }
+      .topbar, .workspace { display: none !important; }
+      #printArea, #printArea * {
+        display: block !important;
+        visibility: visible !important;
+      }
+      #printArea {
+        position: fixed;
+        top: 0; left: 0;
+        margin: 0; padding: 0;
+        background: #fff;
+      }
+      #printArea svg { display: block !important; }
+      .no-print { display: none !important; }
+    }
+  </style>
+  <style id="dynamicPageStyle"></style>
 </head>
 <body>
 
-<div class="app-shell">
-  <div id="urlWarning" class="alert-banner">
-    URL Google Apps Script belum diisi pada variabel <b>GAS_URL</b> di dalam skrip HTML. Aplikasi berjalan sementara di memori hingga URL ditanamkan.
-  </div>
-
-  <!-- TOPBAR -->
+  <!-- Header -->
   <header class="topbar">
     <div class="brand">
-      <span>🖨️</span>
-      <span class="title-long">Stempel Studio Cloud</span>
-      <div id="syncBadge" class="sync-badge">
-        <span class="sync-dot"></span>
+      <span>STEMPEL PRO</span>
+      <span class="hide-sm" style="font-weight:400;opacity:0.7;font-size:12px;">Online Sync</span>
+      <div class="sync-badge" id="syncBadge" title="Sinkronisasi otomatis setiap 4 detik">
+        <span class="sync-dot" id="syncDot"></span>
         <span id="syncText">Menghubungkan...</span>
       </div>
     </div>
-
     <div class="top-actions">
-      <button class="btn sm" id="btnViewMode" onclick="toggleViewMode()">📄 Tampilan: Kertas</button>
-      <button class="btn sm" id="btnPrintPreview" onclick="togglePrintPreview()">👁️ Hasil Cetak</button>
-      <button class="btn sm" id="btnToggleArea" onclick="toggleShowArea()">⬜ Area Stempel</button>
-      <button class="btn sm success" onclick="printDirect()">🖨️ Cetak Langsung</button>
+      <button class="btn btn-success" onclick="printDirect()">Cetak Langsung</button>
     </div>
   </header>
 
-  <!-- WORKSPACE -->
+  <!-- Main Workspace -->
   <div class="workspace">
-    <!-- SIDEBAR / PANEL KONTROL -->
+    <!-- Preview Area -->
+    <section class="preview-pane">
+      <div class="preview-toolbar">
+        <div class="grp">
+          <button class="btn btn-sm" id="btnViewArea" onclick="setViewMode('area')">Area Stempel</button>
+          <button class="btn btn-sm" id="btnViewPaper" onclick="setViewMode('paper')">Ukuran Kertas</button>
+        </div>
+        <div class="grp">
+          <span style="font-weight:600;color:#475569;">Jarak Garis Terluar:</span>
+          <button class="btn btn-xs hold-btn" data-action="outerMargin" data-val="-0.5">-</button>
+          <span class="stepper-val" id="valOuterMargin">2.0 mm</span>
+          <button class="btn btn-xs hold-btn" data-action="outerMargin" data-val="0.5">+</button>
+        </div>
+        <div class="grp">
+          <span style="font-weight:600;color:#475569;">Zoom:</span>
+          <button class="btn btn-xs" onclick="changeZoom(-0.2)">-</button>
+          <span class="stepper-val" id="valZoom">100%</span>
+          <button class="btn btn-xs" onclick="changeZoom(0.2)">+</button>
+        </div>
+      </div>
+
+      <div class="canvas-viewport" id="canvasViewport">
+        <div class="sheet-frame" id="sheetFrame">
+          <!-- SVG dirender dinamis di sini -->
+        </div>
+      </div>
+
+      <div class="stamp-info-bar">
+        <span id="infoActiveStamp">Stempel Aktif: -</span>
+        <span id="infoDimensions">Area: -</span>
+        <span id="infoPaper">Kertas: A4 (210 × 297 mm)</span>
+      </div>
+    </section>
+
+    <!-- Sidebar 4 Menu Utama -->
     <aside class="sidebar">
       <nav class="tabs">
-        <button class="tab-btn active" data-tab="tab-halaman" onclick="switchTab('tab-halaman')">1. Halaman</button>
-        <button class="tab-btn" data-tab="tab-bentuk" onclick="switchTab('tab-bentuk')">2. Bentuk</button>
-        <button class="tab-btn" data-tab="tab-tulisan" onclick="switchTab('tab-tulisan')">3. Tulisan</button>
-        <button class="tab-btn" data-tab="tab-gambar" onclick="switchTab('tab-gambar')">4. Gambar</button>
+        <button class="tab-btn active" onclick="switchTab('setting', this)">1. Setting</button>
+        <button class="tab-btn" onclick="switchTab('shape', this)">2. Bentuk</button>
+        <button class="tab-btn" onclick="switchTab('text', this)">3. Tulisan</button>
+        <button class="tab-btn" onclick="switchTab('image', this)">4. Gambar</button>
       </nav>
 
-      <!-- ================= TAB 1: HALAMAN ================= -->
-      <div id="tab-halaman" class="tab-content active">
-        <div class="section">
-          <div class="section-title">Ukuran Kertas</div>
-          <div class="row">
-            <button class="btn sm" id="paper-A4" onclick="setPaperPreset('A4')">A4 (210×297)</button>
-            <button class="btn sm" id="paper-F4" onclick="setPaperPreset('F4')">F4 (215×330)</button>
-            <button class="btn sm" id="paper-CUSTOM" onclick="setPaperPreset('CUSTOM')">Custom</button>
+      <!-- TAB 1: SETTING -->
+      <div class="tab-content active" id="tab-setting">
+        <div class="card">
+          <div class="card-title">Pengaturan Ukuran Kertas</div>
+          <div class="grid-3" style="margin-bottom:8px;">
+            <button class="btn btn-sm" id="paperA4" onclick="setPaperPreset('A4')">A4 (210×297)</button>
+            <button class="btn btn-sm" id="paperF4" onclick="setPaperPreset('F4')">F4 (215×330)</button>
+            <button class="btn btn-sm" id="paperCustom" onclick="setPaperPreset('Custom')">Custom</button>
           </div>
-          <div id="customPaperRow" class="grid-2" style="display:none; margin-top:6px;">
-            <div>
-              <div class="label" style="margin-bottom:3px;">Lebar (mm)</div>
-              <input type="number" id="inPaperW" min="30" max="1000" step="1" onchange="setCustomPaper()" />
-            </div>
-            <div>
-              <div class="label" style="margin-bottom:3px;">Tinggi (mm)</div>
-              <input type="number" id="inPaperH" min="30" max="1000" step="1" onchange="setCustomPaper()" />
-            </div>
+          <div class="row" id="customPaperRow" style="display:none;">
+            <span class="label">Ukuran (mm)</span>
+            <input type="number" id="inputPaperW" min="20" max="1000" step="1" onchange="updateCustomPaper()" />
+            <span>×</span>
+            <input type="number" id="inputPaperH" min="20" max="1000" step="1" onchange="updateCustomPaper()" />
           </div>
         </div>
 
-        <div class="section">
-          <div class="section-title">
-            <span>Daftar Stempel</span>
-            <button class="btn xs primary" onclick="addNewStamp()">+ Stempel Baru</button>
+        <div class="card">
+          <div class="card-title">
+            <span>Daftar Stempel Digunakan</span>
+            <button class="btn btn-primary btn-xs" onclick="addNewStamp()">+ Baru</button>
           </div>
-          <div id="stampList" class="item-list"></div>
-          <div id="activeStampControls" style="margin-top:8px;">
+          <div class="item-list" id="stampList"></div>
+          <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
             <div class="row">
               <span class="label">Nama Stempel</span>
-              <input type="text" id="inStampName" oninput="renameActiveStamp(this.value)" style="flex:1;" />
+              <input type="text" id="inputStampName" oninput="renameActiveStamp(this.value)" />
             </div>
             <div class="row">
               <span class="label">Posisi di Kertas</span>
-              <div class="dpad">
-                <div></div>
-                <button class="btn xs" data-hold="moveStampOnPaper(0, -2)">▲</button>
-                <div></div>
-                <button class="btn xs" data-hold="moveStampOnPaper(-2, 0)">◀</button>
-                <button class="btn xs" onclick="centerStampOnPaper()">Tengah</button>
-                <button class="btn xs" data-hold="moveStampOnPaper(2, 0)">▶</button>
-                <div></div>
-                <button class="btn xs" data-hold="moveStampOnPaper(0, 2)">▼</button>
-                <div></div>
+              <div class="stepper">
+                <button class="btn btn-xs hold-btn" data-action="stampPaperX" data-val="-2">◀</button>
+                <span class="stepper-val" id="valPaperX">20mm</span>
+                <button class="btn btn-xs hold-btn" data-action="stampPaperX" data-val="2">▶</button>
+                <button class="btn btn-xs hold-btn" data-action="stampPaperY" data-val="-2">▲</button>
+                <span class="stepper-val" id="valPaperY">20mm</span>
+                <button class="btn btn-xs hold-btn" data-action="stampPaperY" data-val="2">▼</button>
               </div>
-              <span class="val-pill" id="valStampPaperPos">0, 0</span>
             </div>
-            <div class="row">
+            <div class="row row-between">
               <span class="label">Mode Stempel</span>
-              <button class="btn sm" id="btnStampPos" onclick="setStampNegative(false)">Positif</button>
-              <button class="btn sm" id="btnStampNeg" onclick="setStampNegative(true)">Negatif</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="section">
-          <div class="section-title">Area Stempel</div>
-          <div class="row">
-            <button class="btn sm" id="btnAreaAuto" onclick="setStampAreaMode(false)">Ikuti Garis Terluar</button>
-            <button class="btn sm" id="btnAreaCustom" onclick="setStampAreaMode(true)">Custom Ukuran</button>
-          </div>
-          <div class="row">
-            <span class="label">Jarak Garis Luar</span>
-            <div class="stepper">
-              <button class="btn xs" data-hold="adjustAreaPadding(-0.5)">−</button>
-              <span class="val-pill" id="valAreaPadding">2.0 mm</span>
-              <button class="btn xs" data-hold="adjustAreaPadding(0.5)">+</button>
-            </div>
-          </div>
-          <div id="customAreaControls" style="display:none; margin-top:6px;">
-            <div class="row">
-              <span class="label">Lebar Area</span>
-              <div class="stepper">
-                <button class="btn xs" data-hold="adjustCustomArea(-1, 0)">−</button>
-                <span class="val-pill" id="valAreaW">45 mm</span>
-                <button class="btn xs" data-hold="adjustCustomArea(1, 0)">+</button>
-              </div>
-            </div>
-            <div class="row">
-              <span class="label">Tinggi Area</span>
-              <div class="stepper">
-                <button class="btn xs" data-hold="adjustCustomArea(0, -1)">−</button>
-                <span class="val-pill" id="valAreaH">45 mm</span>
-                <button class="btn xs" data-hold="adjustCustomArea(0, 1)">+</button>
+              <div style="display:flex;gap:5px;">
+                <button class="btn btn-sm" id="btnStampPos" onclick="setStampNegative(false)">Positif</button>
+                <button class="btn btn-sm" id="btnStampNeg" onclick="setStampNegative(true)">Negatif</button>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="section">
-          <div class="section-title">Ubah Semua Item Secara Grup</div>
+        <div class="card">
+          <div class="card-title">Ubah Semua Item Secara Grup</div>
           <div class="row">
             <span class="label">Posisi Grup</span>
-            <div class="dpad">
-              <div></div>
-              <button class="btn xs" data-hold="moveAllItems(0, -0.5)">Atas</button>
-              <div></div>
-              <button class="btn xs" data-hold="moveAllItems(-0.5, 0)">Kiri</button>
-              <button class="btn xs" onclick="centerAllItems()">Tengah</button>
-              <button class="btn xs" data-hold="moveAllItems(0.5, 0)">Kanan</button>
-              <div></div>
-              <button class="btn xs" data-hold="moveAllItems(0, 0.5)">Bawah</button>
-              <div></div>
-            </div>
           </div>
-          <div class="row" style="margin-top:6px;">
+          <div class="dpad" style="margin-bottom:8px;">
+            <button class="btn hold-btn" data-action="groupMove" data-val="up">Atas</button>
+            <button class="btn hold-btn" data-action="groupMove" data-val="left">Kiri</button>
+            <button class="btn" onclick="groupMove('center')">Tengah</button>
+            <button class="btn hold-btn" data-action="groupMove" data-val="right">Kanan</button>
+            <button class="btn hold-btn" data-action="groupMove" data-val="down">Bawah</button>
+          </div>
+          <div class="row row-between">
             <span class="label">Ukuran Grup</span>
             <div class="stepper">
-              <button class="btn sm" data-hold="scaleAllItems(0.97)">− Perkecil</button>
-              <button class="btn sm" data-hold="scaleAllItems(1.03)">+ Perbesar</button>
+              <button class="btn btn-sm hold-btn" data-action="groupScale" data-val="0.96">Perkecil (-)</button>
+              <button class="btn btn-sm hold-btn" data-action="groupScale" data-val="1.04">Perbesar (+)</button>
             </div>
           </div>
         </div>
 
-        <div class="section">
-          <div class="section-title">
-            <span>Draft Stempel</span>
-            <button class="btn xs primary" onclick="saveCurrentAsDraft()">💾 Simpan Draft</button>
+        <div class="card">
+          <div class="card-title">Simpan & Daftar Draft Tersimpan</div>
+          <div class="row">
+            <input type="text" id="inputDraftName" placeholder="Nama draft baru..." />
+            <button class="btn btn-primary btn-sm" onclick="saveCurrentAsDraft()">Simpan Draft</button>
           </div>
-          <div id="draftList" class="item-list"></div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">
+            Klik "Gunakan" untuk membuat stempel baru berdasarkan draft tersebut.
+          </div>
+          <div class="item-list" id="draftList"></div>
         </div>
       </div>
 
-      <!-- ================= TAB 2: TAMBAH BENTUK ================= -->
-      <div id="tab-bentuk" class="tab-content">
-        <div class="section">
-          <div class="section-title">Tambah Bentuk Baru</div>
-          <div class="grid-3">
-            <button class="btn sm" onclick="addShape('circle')">⭕ Lingkaran</button>
-            <button class="btn sm" onclick="addShape('oval')">⬭ Oval</button>
-            <button class="btn sm" onclick="addShape('rect')">▢ Segi Empat</button>
-            <button class="btn sm" onclick="addShape('pentagon')">⬠ Segi Lima</button>
-            <button class="btn sm" onclick="addShape('star')">★ Bintang</button>
-            <button class="btn sm" onclick="addShape('line')">━ Garis Lurus</button>
+      <!-- TAB 2: TAMBAH BENTUK -->
+      <div class="tab-content" id="tab-shape">
+        <div class="card">
+          <div class="card-title">Tambah Bentuk Baru</div>
+          <div class="grid-2">
+            <button class="btn btn-sm" onclick="addShape('circle')">◯ Lingkaran</button>
+            <button class="btn btn-sm" onclick="addShape('oval')">⬭ Oval</button>
+            <button class="btn btn-sm" onclick="addShape('rect')">▢ Segi Empat</button>
+            <button class="btn btn-sm" onclick="addShape('pentagon')">⬠ Segi Lima Biasa</button>
+            <button class="btn btn-sm" onclick="addShape('pentagon_dome')">❀ Segi Lima Kubah</button>
+            <button class="btn btn-sm" onclick="addShape('star')">★ Bintang</button>
+            <button class="btn btn-sm" onclick="addShape('line_h')">━ Garis Horizontal</button>
+            <button class="btn btn-sm" onclick="addShape('line_v')">┃ Garis Vertikal</button>
           </div>
         </div>
 
-        <div class="section">
-          <div class="section-title">Daftar Bentuk</div>
-          <div id="shapeList" class="item-list"></div>
+        <div class="card">
+          <div class="card-title">Daftar Bentuk</div>
+          <div class="item-list" id="shapeList"></div>
         </div>
 
-        <div id="shapeEditor" class="section" style="display:none;">
-          <div class="section-title">Pengaturan Bentuk Terpilih</div>
+        <div class="card" id="shapeEditor" style="display:none;">
+          <div class="card-title">Pengaturan Bentuk Terpilih</div>
           <div class="row">
             <span class="label">Nama</span>
-            <input type="text" id="inShapeName" oninput="updateSelectedItem({name: this.value})" style="flex:1;" />
+            <input type="text" id="shapeName" oninput="updateSelectedShape('name', this.value)" />
           </div>
-
-          <!-- Khusus Segi Lima -->
-          <div id="rowPentagonMode" class="row" style="display:none;">
-            <span class="label">Sudut Segi Lima</span>
-            <button class="btn sm" id="btnPentNormal" onclick="updateSelectedItem({pentagonMode:'normal'})">Biasa</button>
-            <button class="btn sm" id="btnPentDome" onclick="updateSelectedItem({pentagonMode:'dome'})">Sudut Kubah</button>
-          </div>
-
-          <!-- Khusus Garis -->
-          <div id="rowLineOrient" class="row" style="display:none;">
-            <span class="label">Arah Garis</span>
-            <button class="btn sm" id="btnLineH" onclick="updateSelectedItem({lineOrient:'horizontal'})">Horizontal</button>
-            <button class="btn sm" id="btnLineV" onclick="updateSelectedItem({lineOrient:'vertical'})">Vertikal</button>
-          </div>
-
-          <!-- Ukuran -->
-          <div class="row">
-            <span class="label" id="lblShapeW">Lebar / Ukuran</span>
+          <div class="row row-between">
+            <span class="label">Lebar / Skala</span>
             <div class="stepper">
-              <button class="btn xs" data-hold="adjShapeSize(-0.5, 0)">−</button>
-              <span class="val-pill" id="valShapeW">38.0</span>
-              <button class="btn xs" data-hold="adjShapeSize(0.5, 0)">+</button>
+              <button class="btn btn-xs hold-btn" data-action="shapeW" data-val="-1">-</button>
+              <span class="stepper-val" id="valShapeW">40 mm</span>
+              <button class="btn btn-xs hold-btn" data-action="shapeW" data-val="1">+</button>
             </div>
           </div>
-          <div id="rowShapeH" class="row">
+          <div class="row row-between" id="rowShapeH">
             <span class="label">Tinggi</span>
             <div class="stepper">
-              <button class="btn xs" data-hold="adjShapeSize(0, -0.5)">−</button>
-              <span class="val-pill" id="valShapeH">38.0</span>
-              <button class="btn xs" data-hold="adjShapeSize(0, 0.5)">+</button>
+              <button class="btn btn-xs hold-btn" data-action="shapeH" data-val="-1">-</button>
+              <span class="stepper-val" id="valShapeH">40 mm</span>
+              <button class="btn btn-xs hold-btn" data-action="shapeH" data-val="1">+</button>
             </div>
           </div>
-
-          <!-- Lengkungan Sudut (Segi Empat) -->
-          <div id="rowCornerRadius" class="row" style="display:none;">
-            <span class="label">Lengkungan Sudut</span>
+          <div class="row row-between" id="rowShapeRadius" style="display:none;">
+            <span class="label">Lengkungan</span>
             <div class="stepper">
-              <button class="btn xs" data-hold="adjNumProp('cornerRadius', -0.5, 0, 50)">−</button>
-              <span class="val-pill" id="valCornerRadius">2.0</span>
-              <button class="btn xs" data-hold="adjNumProp('cornerRadius', 0.5, 0, 50)">+</button>
+              <button class="btn btn-xs hold-btn" data-action="shapeRx" data-val="-0.5">-</button>
+              <span class="stepper-val" id="valShapeRx">2 mm</span>
+              <button class="btn btn-xs hold-btn" data-action="shapeRx" data-val="0.5">+</button>
             </div>
           </div>
-
-          <!-- Posisi -->
+          <div class="row row-between" id="rowLineOrient" style="display:none;">
+            <span class="label">Arah Garis</span>
+            <div style="display:flex;gap:5px;">
+              <button class="btn btn-xs" id="btnLineH" onclick="setLineOrientation('horizontal')">Horizontal</button>
+              <button class="btn btn-xs" id="btnLineV" onclick="setLineOrientation('vertical')">Vertikal</button>
+            </div>
+          </div>
           <div class="row">
             <span class="label">Posisi</span>
-            <div class="dpad">
-              <div></div>
-              <button class="btn xs" data-hold="moveSelectedItem(0, -0.5)">Atas</button>
-              <div></div>
-              <button class="btn xs" data-hold="moveSelectedItem(-0.5, 0)">Kiri</button>
-              <button class="btn xs" onclick="centerSelectedItem()">Tengah</button>
-              <button class="btn xs" data-hold="moveSelectedItem(0.5, 0)">Kanan</button>
-              <div></div>
-              <button class="btn xs" data-hold="moveSelectedItem(0, 0.5)">Bawah</button>
-              <div></div>
-            </div>
-            <span class="val-pill" id="valShapePos">0, 0</span>
           </div>
-
-          <!-- Rotasi -->
-          <div class="row">
+          <div class="dpad" style="margin-bottom:8px;">
+            <button class="btn hold-btn" data-action="shapeMove" data-val="up">Atas</button>
+            <button class="btn hold-btn" data-action="shapeMove" data-val="left">Kiri</button>
+            <button class="btn" onclick="moveItem('shape','center')">Tengah</button>
+            <button class="btn hold-btn" data-action="shapeMove" data-val="right">Kanan</button>
+            <button class="btn hold-btn" data-action="shapeMove" data-val="down">Bawah</button>
+          </div>
+          <div class="row row-between">
             <span class="label">Rotasi</span>
             <div class="stepper">
-              <button class="btn xs" data-hold="adjNumProp('rotation', -2, -360, 360)">⟲ −</button>
-              <span class="val-pill" id="valShapeRot">0°</span>
-              <button class="btn xs" data-hold="adjNumProp('rotation', 2, -360, 360)">+ ⟳</button>
-              <button class="btn xs" onclick="updateSelectedItem({rotation:0})">0°</button>
+              <button class="btn btn-xs hold-btn" data-action="shapeRot" data-val="-5">-5°</button>
+              <button class="btn btn-xs hold-btn" data-action="shapeRot" data-val="-1">-1°</button>
+              <span class="stepper-val" id="valShapeRot">0°</span>
+              <button class="btn btn-xs hold-btn" data-action="shapeRot" data-val="1">+1°</button>
+              <button class="btn btn-xs hold-btn" data-action="shapeRot" data-val="5">+5°</button>
             </div>
           </div>
-
-          <!-- Ketebalan Garis -->
-          <div class="row">
+          <div class="row row-between">
             <span class="label">Tebal Garis</span>
             <div class="stepper">
-              <button class="btn xs" data-hold="adjNumProp('strokeWidth', -0.1, 0, 10)">−</button>
-              <span class="val-pill" id="valShapeStroke">0.8 mm</span>
-              <button class="btn xs" data-hold="adjNumProp('strokeWidth', 0.1, 0, 10)">+</button>
+              <button class="btn btn-xs hold-btn" data-action="shapeStroke" data-val="-0.1">-</button>
+              <span class="stepper-val" id="valShapeStroke">0.8 mm</span>
+              <button class="btn btn-xs hold-btn" data-action="shapeStroke" data-val="0.1">+</button>
             </div>
           </div>
-
-          <!-- Isi Bentuk -->
-          <div id="rowShapeFill" class="row">
+          <div class="row row-between" id="rowShapeFill">
             <span class="label">Isi Bentuk</span>
-            <button class="btn sm" id="btnFillNone" onclick="updateSelectedItem({fillMode:'none'})">Kosong</button>
-            <button class="btn sm" id="btnFillBlack" onclick="updateSelectedItem({fillMode:'black'})">Isi Hitam</button>
-            <button class="btn sm" id="btnFillWhite" onclick="updateSelectedItem({fillMode:'white'})">Isi Putih</button>
+            <div style="display:flex;gap:5px;">
+              <button class="btn btn-xs" id="btnFillOff" onclick="updateSelectedShape('filled', false)">Garis Saja</button>
+              <button class="btn btn-xs" id="btnFillOn" onclick="updateSelectedShape('filled', true)">Isi Penuh</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- ================= TAB 3: TULISAN ================= -->
-      <div id="tab-tulisan" class="tab-content">
-        <div class="section">
-          <div class="section-title">
+      <!-- TAB 3: TULISAN -->
+      <div class="tab-content" id="tab-text">
+        <div class="card">
+          <div class="card-title">
             <span>Daftar Tulisan</span>
-            <button class="btn xs primary" onclick="addTextItem()">+ Tambah Tulisan</button>
+            <button class="btn btn-primary btn-xs" onclick="addText('straight')">+ Tambah Tulisan</button>
           </div>
-          <div id="textList" class="item-list"></div>
+          <div class="item-list" id="textList"></div>
         </div>
 
-        <div id="textEditor" class="section" style="display:none;">
-          <div class="section-title">Pengaturan Tulisan</div>
+        <div class="card" id="textEditor" style="display:none;">
+          <div class="card-title">Pengaturan Tulisan</div>
           <div class="row">
-            <textarea id="inTextContent" placeholder="Ketik teks stempel..." oninput="updateSelectedItem({text: this.value})"></textarea>
+            <textarea id="textContent" placeholder="Ketik isi tulisan stempel..." oninput="updateSelectedText('content', this.value)"></textarea>
           </div>
-
           <div class="row">
-            <span class="label">Bentuk Tulisan</span>
-            <div style="display:flex; flex-wrap:wrap; gap:4px; flex:1;">
-              <button class="btn xs" id="tmode-flat" onclick="setTextMode('flat')">Mendatar</button>
-              <button class="btn xs" id="tmode-circle_top" onclick="setTextMode('circle_top')">Melingkar Atas</button>
-              <button class="btn xs" id="tmode-circle_bottom" onclick="setTextMode('circle_bottom')">Melingkar Bawah</button>
-              <button class="btn xs" id="tmode-oval_top" onclick="setTextMode('oval_top')">Oval Atas</button>
-              <button class="btn xs" id="tmode-oval_bottom" onclick="setTextMode('oval_bottom')">Oval Bawah</button>
-            </div>
+            <span class="label">Bentuk</span>
+            <select id="textMode" onchange="updateSelectedText('mode', this.value)">
+              <option value="straight">Mendatar</option>
+              <option value="circle_top">Melingkar di Atas</option>
+              <option value="circle_bottom">Melingkar di Bawah</option>
+              <option value="oval_top">Oval Atas</option>
+              <option value="oval_bottom">Oval Bawah</option>
+            </select>
           </div>
-
-          <div id="rowCurveDims" style="display:none;">
-            <div class="row">
-              <span class="label" id="lblCurveRx">Radius / Lebar</span>
-              <div class="stepper">
-                <button class="btn xs" data-hold="adjCurveSize(-0.5, 0)">−</button>
-                <span class="val-pill" id="valCurveRx">15.0</span>
-                <button class="btn xs" data-hold="adjCurveSize(0.5, 0)">+</button>
-              </div>
-            </div>
-            <div id="rowCurveRy" class="row">
-              <span class="label">Tinggi Oval</span>
-              <div class="stepper">
-                <button class="btn xs" data-hold="adjCurveSize(0, -0.5)">−</button>
-                <span class="val-pill" id="valCurveRy">10.0</span>
-                <button class="btn xs" data-hold="adjCurveSize(0, 0.5)">+</button>
-              </div>
-            </div>
-          </div>
-
           <div class="row">
             <span class="label">Font</span>
-            <select id="inTextFont" onchange="updateSelectedItem({fontFamily: this.value})" style="flex:1;">
-              <option value="Arial, sans-serif">Arial</option>
-              <option value="'Arial Black', Gadget, sans-serif">Arial Black</option>
+            <select id="textFont" onchange="updateSelectedText('font', this.value)">
+              <option value="Arimo, Arial, sans-serif">Arial / Arimo</option>
+              <option value="'Montserrat', sans-serif">Montserrat</option>
+              <option value="'Oswald', sans-serif">Oswald (Tegas)</option>
               <option value="'Times New Roman', serif">Times New Roman</option>
-              <option value="Georgia, serif">Georgia</option>
-              <option value="Impact, Charcoal, sans-serif">Impact</option>
-              <option value="Verdana, Geneva, sans-serif">Verdana</option>
-              <option value="Tahoma, Geneva, sans-serif">Tahoma</option>
-              <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
+              <option value="'Playfair Display', serif">Playfair Display</option>
+              <option value="'Roboto Slab', serif">Roboto Slab</option>
+              <option value="Impact, sans-serif">Impact</option>
               <option value="'Courier New', monospace">Courier New</option>
             </select>
           </div>
-
-          <div class="row">
-            <span class="label">Gaya & Perataan</span>
-            <button class="btn xs" id="btnBold" onclick="toggleTextProp('bold')"><b>B</b></button>
-            <button class="btn xs" id="btnItalic" onclick="toggleTextProp('italic')"><i>I</i></button>
-            <button class="btn xs" id="btnUnderline" onclick="toggleTextProp('underline')"><u>U</u></button>
-            <span style="width:6px;"></span>
-            <button class="btn xs" id="btnAlignL" onclick="updateSelectedItem({align:'left'})">Kiri</button>
-            <button class="btn xs" id="btnAlignC" onclick="updateSelectedItem({align:'center'})">Tengah</button>
-            <button class="btn xs" id="btnAlignR" onclick="updateSelectedItem({align:'right'})">Kanan</button>
+          <div class="row row-between">
+            <span class="label">Gaya & Rata</span>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button class="btn btn-xs" id="btnBold" onclick="toggleTextProp('bold')"><b>B</b></button>
+              <button class="btn btn-xs" id="btnItalic" onclick="toggleTextProp('italic')"><i>I</i></button>
+              <button class="btn btn-xs" id="btnUnderline" onclick="toggleTextProp('underline')"><u>U</u></button>
+              <span style="width:6px;"></span>
+              <button class="btn btn-xs" id="btnAlignL" onclick="updateSelectedText('align','left')">Kiri</button>
+              <button class="btn btn-xs" id="btnAlignC" onclick="updateSelectedText('align','center')">Tengah</button>
+              <button class="btn btn-xs" id="btnAlignR" onclick="updateSelectedText('align','right')">Kanan</button>
+            </div>
           </div>
 
-          <div class="row">
+          <!-- Push button controls -->
+          <div class="row row-between">
             <span class="label">Ukuran Huruf</span>
             <div class="stepper">
-              <button class="btn xs" data-hold="adjNumProp('fontSize', -0.2, 1, 40)">−</button>
-              <span class="val-pill" id="valFontSize">3.8 mm</span>
-              <button class="btn xs" data-hold="adjNumProp('fontSize', 0.2, 1, 40)">+</button>
+              <button class="btn btn-xs hold-btn" data-action="textSize" data-val="-0.2">-</button>
+              <span class="stepper-val" id="valTextSize">3.5 mm</span>
+              <button class="btn btn-xs hold-btn" data-action="textSize" data-val="0.2">+</button>
             </div>
           </div>
-
-          <div class="row">
-            <span class="label">Tinggi Tulisan</span>
-            <div class="stepper">
-              <button class="btn xs" data-hold="adjNumProp('textHeight', -0.05, 0.3, 3.0)">−</button>
-              <span class="val-pill" id="valTextHeight">1.00×</span>
-              <button class="btn xs" data-hold="adjNumProp('textHeight', 0.05, 0.3, 3.0)">+</button>
-              <button class="btn xs" onclick="updateSelectedItem({textHeight:1})">1×</button>
-            </div>
-          </div>
-
-          <div class="row">
+          <div class="row row-between">
             <span class="label">Jarak Spasi</span>
             <div class="stepper">
-              <button class="btn xs" data-hold="adjNumProp('letterSpacing', -0.1, -2, 15)">−</button>
-              <span class="val-pill" id="valLetterSpacing">0.3</span>
-              <button class="btn xs" data-hold="adjNumProp('letterSpacing', 0.1, -2, 15)">+</button>
+              <button class="btn btn-xs hold-btn" data-action="textSpacing" data-val="-0.1">-</button>
+              <span class="stepper-val" id="valTextSpacing">0.2 mm</span>
+              <button class="btn btn-xs hold-btn" data-action="textSpacing" data-val="0.1">+</button>
             </div>
           </div>
-
-          <div class="row">
+          <div class="row row-between" id="rowLineHeight">
             <span class="label">Jarak Paragraf</span>
             <div class="stepper">
-              <button class="btn xs" data-hold="adjNumProp('lineHeight', -0.05, 0.6, 3.0)">−</button>
-              <span class="val-pill" id="valLineHeight">1.20</span>
-              <button class="btn xs" data-hold="adjNumProp('lineHeight', 0.05, 0.6, 3.0)">+</button>
+              <button class="btn btn-xs hold-btn" data-action="textLineH" data-val="-0.1">-</button>
+              <span class="stepper-val" id="valTextLineH">1.2</span>
+              <button class="btn btn-xs hold-btn" data-action="textLineH" data-val="0.1">+</button>
             </div>
           </div>
-
-          <div class="row">
+          <div class="row row-between">
+            <span class="label">Tinggi Tulisan</span>
+            <div class="stepper">
+              <button class="btn btn-xs hold-btn" data-action="textScaleY" data-val="-0.05">-</button>
+              <span class="stepper-val" id="valTextScaleY">100%</span>
+              <button class="btn btn-xs hold-btn" data-action="textScaleY" data-val="0.05">+</button>
+            </div>
+          </div>
+          <div class="row row-between" id="rowCurveRx" style="display:none;">
+            <span class="label">Radius / Lebar</span>
+            <div class="stepper">
+              <button class="btn btn-xs hold-btn" data-action="textCurveRx" data-val="-0.5">-</button>
+              <span class="stepper-val" id="valTextCurveRx">15 mm</span>
+              <button class="btn btn-xs hold-btn" data-action="textCurveRx" data-val="0.5">+</button>
+            </div>
+          </div>
+          <div class="row row-between" id="rowCurveRy" style="display:none;">
+            <span class="label">Tinggi Oval</span>
+            <div class="stepper">
+              <button class="btn btn-xs hold-btn" data-action="textCurveRy" data-val="-0.5">-</button>
+              <span class="stepper-val" id="valTextCurveRy">10 mm</span>
+              <button class="btn btn-xs hold-btn" data-action="textCurveRy" data-val="0.5">+</button>
+            </div>
+          </div>
+          <div class="row row-between">
             <span class="label">Putar Tulisan</span>
             <div class="stepper">
-              <button class="btn xs" data-hold="adjNumProp('arcOffset', -2, -360, 360)">⟲ −</button>
-              <span class="val-pill" id="valArcOffset">0°</span>
-              <button class="btn xs" data-hold="adjNumProp('arcOffset', 2, -360, 360)">+ ⟳</button>
-              <button class="btn xs" onclick="updateSelectedItem({arcOffset:0})">0°</button>
+              <button class="btn btn-xs hold-btn" data-action="textTwist" data-val="-2">-</button>
+              <span class="stepper-val" id="valTextTwist">0°</span>
+              <button class="btn btn-xs hold-btn" data-action="textTwist" data-val="2">+</button>
             </div>
           </div>
-
-          <div class="row">
+          <div class="row row-between">
             <span class="label">Rotasi Objek</span>
             <div class="stepper">
-              <button class="btn xs" data-hold="adjNumProp('rotation', -2, -360, 360)">⟲ −</button>
-              <span class="val-pill" id="valTextRot">0°</span>
-              <button class="btn xs" data-hold="adjNumProp('rotation', 2, -360, 360)">+ ⟳</button>
-              <button class="btn xs" onclick="updateSelectedItem({rotation:0})">0°</button>
+              <button class="btn btn-xs hold-btn" data-action="textRot" data-val="-5">-5°</button>
+              <button class="btn btn-xs hold-btn" data-action="textRot" data-val="-1">-1°</button>
+              <span class="stepper-val" id="valTextRot">0°</span>
+              <button class="btn btn-xs hold-btn" data-action="textRot" data-val="1">+1°</button>
+              <button class="btn btn-xs hold-btn" data-action="textRot" data-val="5">+5°</button>
             </div>
           </div>
 
-          <div class="row">
-            <span class="label">Posisi</span>
-            <div class="dpad">
-              <div></div>
-              <button class="btn xs" data-hold="moveSelectedItem(0, -0.5)">Atas</button>
-              <div></div>
-              <button class="btn xs" data-hold="moveSelectedItem(-0.5, 0)">Kiri</button>
-              <button class="btn xs" onclick="centerSelectedItem()">Tengah</button>
-              <button class="btn xs" data-hold="moveSelectedItem(0.5, 0)">Kanan</button>
-              <div></div>
-              <button class="btn xs" data-hold="moveSelectedItem(0, 0.5)">Bawah</button>
-              <div></div>
-            </div>
-            <span class="val-pill" id="valTextPos">0, 0</span>
-          </div>
-
-          <div class="row" style="margin-top:8px;">
-            <button class="btn sm primary block" onclick="saveCurrentTextFormat()">💾 Simpan Format Tulisan Ini</button>
+          <div class="row"><span class="label">Posisi</span></div>
+          <div class="dpad">
+            <button class="btn hold-btn" data-action="textMove" data-val="up">Atas</button>
+            <button class="btn hold-btn" data-action="textMove" data-val="left">Kiri</button>
+            <button class="btn" onclick="moveItem('text','center')">Tengah</button>
+            <button class="btn hold-btn" data-action="textMove" data-val="right">Kanan</button>
+            <button class="btn hold-btn" data-action="textMove" data-val="down">Bawah</button>
           </div>
         </div>
 
-        <div class="section">
-          <div class="section-title">Daftar Format Tersimpan</div>
-          <div id="textFormatList" class="item-list"></div>
+        <div class="card">
+          <div class="card-title">Simpan & Daftar Format Tersimpan</div>
+          <div class="row">
+            <input type="text" id="inputFormatName" placeholder="Nama format tulisan..." />
+            <button class="btn btn-primary btn-sm" onclick="saveCurrentTextFormat()">Simpan Format</button>
+          </div>
+          <div class="item-list" id="formatList"></div>
         </div>
       </div>
 
-      <!-- ================= TAB 4: IMPORT GAMBAR ================= -->
-      <div id="tab-gambar" class="tab-content">
-        <div class="section">
-          <div class="section-title">Import Gambar Biasa</div>
-          <input type="file" id="inImageFile" accept="image/*" style="display:none;" onchange="handleImageUpload(event)" />
-          <button class="btn primary block" onclick="document.getElementById('inImageFile').click()">🖼️ Pilih / Import Gambar</button>
+      <!-- TAB 4: IMPORT GAMBAR -->
+      <div class="tab-content" id="tab-image">
+        <div class="card">
+          <div class="card-title">Import Gambar Biasa</div>
+          <input type="file" id="fileImageInput" accept="image/*" style="display:none;" onchange="handleImageUpload(event)" />
+          <button class="btn btn-primary" style="width:100%;" onclick="document.getElementById('fileImageInput').click()">
+            + Pilih & Import Gambar
+          </button>
         </div>
 
-        <div class="section">
-          <div class="section-title">Daftar Gambar</div>
-          <div id="imageList" class="item-list"></div>
+        <div class="card">
+          <div class="card-title">Daftar Gambar</div>
+          <div class="item-list" id="imageList"></div>
         </div>
 
-        <div id="imageEditor" class="section" style="display:none;">
-          <div class="section-title">Pengaturan Gambar Terpilih</div>
-
-          <div class="row">
-            <span class="label">Latar Belakang</span>
-            <button class="btn sm" id="btnImgRemoveBg" onclick="toggleImageProp('removeBg')">Hapus Latar Otomatis</button>
+        <div class="card" id="imageEditor" style="display:none;">
+          <div class="card-title">Pengaturan Gambar Terpilih</div>
+          <div class="row row-between">
+            <span class="label">Hapus Latar</span>
+            <button class="btn btn-xs" id="btnImgRemoveBg" onclick="toggleImageFilter('removeBg')">Otomatis: OFF</button>
           </div>
-          <div id="rowBgTol" class="row">
-            <span class="label">Sensitivitas Latar</span>
-            <div class="stepper">
-              <button class="btn xs" data-hold="adjNumProp('bgThreshold', -5, 10, 180)">−</button>
-              <span class="val-pill" id="valBgTol">45</span>
-              <button class="btn xs" data-hold="adjNumProp('bgThreshold', 5, 10, 180)">+</button>
-            </div>
-          </div>
-
-          <div class="row">
+          <div class="row row-between">
             <span class="label">Warna Hitam</span>
-            <button class="btn sm" id="btnImgAutoBlack" onclick="toggleImageProp('autoBlack')">Ubah ke Hitam Otomatis</button>
+            <button class="btn btn-xs" id="btnImgToBlack" onclick="toggleImageFilter('toBlack')">Otomatis: OFF</button>
           </div>
-          <div id="rowBlackThr" class="row">
-            <span class="label">Kepekatan Hitam</span>
+          <div class="row row-between">
+            <span class="label">Ambang Batas</span>
             <div class="stepper">
-              <button class="btn xs" data-hold="adjNumProp('blackThreshold', -5, 20, 245)">−</button>
-              <span class="val-pill" id="valBlackThr">165</span>
-              <button class="btn xs" data-hold="adjNumProp('blackThreshold', 5, 20, 245)">+</button>
+              <button class="btn btn-xs hold-btn" data-action="imgThreshold" data-val="-10">-</button>
+              <span class="stepper-val" id="valImgThreshold">170</span>
+              <button class="btn btn-xs hold-btn" data-action="imgThreshold" data-val="10">+</button>
             </div>
           </div>
-
-          <div class="row">
+          <div class="row row-between">
             <span class="label">Mode Gambar</span>
-            <button class="btn sm" id="btnImgPos" onclick="updateSelectedItem({negative:false})">Positif</button>
-            <button class="btn sm" id="btnImgNeg" onclick="updateSelectedItem({negative:true})">Negatif</button>
+            <div style="display:flex;gap:5px;">
+              <button class="btn btn-xs" id="btnImgPos" onclick="setImageNegative(false)">Positif</button>
+              <button class="btn btn-xs" id="btnImgNeg" onclick="setImageNegative(true)">Negatif</button>
+            </div>
           </div>
-
-          <div class="row">
+          <div class="row row-between">
             <span class="label">Ukuran</span>
             <div class="stepper">
-              <button class="btn xs" data-hold="adjImageScale(-0.5)">−</button>
-              <span class="val-pill" id="valImgSize">14.0 mm</span>
-              <button class="btn xs" data-hold="adjImageScale(0.5)">+</button>
+              <button class="btn btn-xs hold-btn" data-action="imgSize" data-val="-1">-</button>
+              <span class="stepper-val" id="valImgSize">15 mm</span>
+              <button class="btn btn-xs hold-btn" data-action="imgSize" data-val="1">+</button>
             </div>
           </div>
-
-          <div class="row">
+          <div class="row row-between">
             <span class="label">Rotasi</span>
             <div class="stepper">
-              <button class="btn xs" data-hold="adjNumProp('rotation', -2, -360, 360)">⟲ −</button>
-              <span class="val-pill" id="valImgRot">0°</span>
-              <button class="btn xs" data-hold="adjNumProp('rotation', 2, -360, 360)">+ ⟳</button>
-              <button class="btn xs" onclick="updateSelectedItem({rotation:0})">0°</button>
+              <button class="btn btn-xs hold-btn" data-action="imgRot" data-val="-5">-5°</button>
+              <button class="btn btn-xs hold-btn" data-action="imgRot" data-val="-1">-1°</button>
+              <span class="stepper-val" id="valImgRot">0°</span>
+              <button class="btn btn-xs hold-btn" data-action="imgRot" data-val="1">+1°</button>
+              <button class="btn btn-xs hold-btn" data-action="imgRot" data-val="5">+5°</button>
             </div>
           </div>
-
-          <div class="row">
-            <span class="label">Posisi</span>
-            <div class="dpad">
-              <div></div>
-              <button class="btn xs" data-hold="moveSelectedItem(0, -0.5)">Atas</button>
-              <div></div>
-              <button class="btn xs" data-hold="moveSelectedItem(-0.5, 0)">Kiri</button>
-              <button class="btn xs" onclick="centerSelectedItem()">Tengah</button>
-              <button class="btn xs" data-hold="moveSelectedItem(0.5, 0)">Kanan</button>
-              <div></div>
-              <button class="btn xs" data-hold="moveSelectedItem(0, 0.5)">Bawah</button>
-              <div></div>
-            </div>
-            <span class="val-pill" id="valImgPos">0, 0</span>
+          <div class="row"><span class="label">Posisi</span></div>
+          <div class="dpad">
+            <button class="btn hold-btn" data-action="imgMove" data-val="up">Atas</button>
+            <button class="btn hold-btn" data-action="imgMove" data-val="left">Kiri</button>
+            <button class="btn" onclick="moveItem('image','center')">Tengah</button>
+            <button class="btn hold-btn" data-action="imgMove" data-val="right">Kanan</button>
+            <button class="btn hold-btn" data-action="imgMove" data-val="down">Bawah</button>
           </div>
         </div>
       </div>
     </aside>
-
-    <!-- KANVAS PREVIEW -->
-    <main class="stage-wrap">
-      <div class="stage-bar">
-        <span id="stageInfo">Kertas: A4 (210 × 297 mm)</span>
-        <div class="stepper">
-          <button class="btn xs" onclick="adjZoom(-0.15)">🔍 −</button>
-          <span class="val-pill" id="valZoom">100%</span>
-          <button class="btn xs" onclick="adjZoom(0.15)">+ 🔍</button>
-          <button class="btn xs" onclick="resetZoom()">Fit</button>
-        </div>
-      </div>
-      <div class="stage-viewport" id="stageViewport">
-        <div class="paper-frame" id="paperFrame">
-          <div class="paper-dim-tag" id="paperDimTag">A4 — 210 × 297 mm</div>
-          <div id="svgHost"></div>
-        </div>
-      </div>
-    </main>
   </div>
-</div>
 
-<!-- CONTAINER KHUSUS CETAK 1:1 MM -->
-<div id="print-root"></div>
+  <!-- Area Cetak Tersembunyi (1:1 mm) -->
+  <div id="printArea"></div>
 
-<script>
-/* =====================================================================
- * KONFIGURASI URL WEB APP GOOGLE APPS SCRIPT (TANAM LANGSUNG DI SINI)
- * ===================================================================== */
-const GAS_URL = "https://script.google.com/macros/s/AKfycbyPvSrtYghOQV8RxKIQwaMJU3apLBlx5RaVFcH00PQdCOzkC0_QLQ3UcUdefEX2eMjrFg/exec";
-const SYNC_INTERVAL_MS = 4000;
+  <script>
+    /*************************************************************************
+     * KONFIGURASI DEPLOYMENT URL GOOGLE APPS SCRIPT
+     * Ganti URL di bawah ini dengan URL Web App hasil Deploy Apps Script Anda
+     *************************************************************************/
+    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzrVCU30gyma_c7fzjcnRlEQJLWf5JOVMRGqOk-M48BUS53n3GzDesn1rMP2us7wbd0/exec";
+    const SYNC_INTERVAL_MS = 4000;
+    const MM_TO_PX = 3.7795275591;
 
-/* =====================================================================
- * STATE APLIKASI (MURNI ONLINE DI MEMORI — TANPA LOCAL STORAGE)
- * ===================================================================== */
-const uid = () => 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-
-function createDefaultStamp(name = 'Stempel 1', paperX = 55, paperY = 55) {
-  return {
-    id: uid(),
-    name,
-    paperX,
-    paperY,
-    negative: false,
-    customAreaEnabled: false,
-    customAreaW: 44,
-    customAreaH: 44,
-    areaPadding: 2.0,
-    items: [
-      {
-        id: uid(),
-        type: 'shape',
-        shapeType: 'circle',
-        name: 'Lingkaran Luar',
-        x: 0, y: 0, w: 38, h: 38,
-        rotation: 0, strokeWidth: 1.0,
-        fillMode: 'none', cornerRadius: 2,
-        pentagonMode: 'normal', lineOrient: 'horizontal'
+    // Tidak menggunakan localStorage / sessionStorage — murni memori online + sinkronisasi Spreadsheet
+    const appState = {
+      config: {
+        paperPreset: 'A4',
+        paperW: 210,
+        paperH: 297,
+        viewMode: 'area' // 'area' | 'paper'
       },
-      {
-        id: uid(),
-        type: 'shape',
-        shapeType: 'circle',
-        name: 'Lingkaran Dalam',
-        x: 0, y: 0, w: 26, h: 26,
-        rotation: 0, strokeWidth: 0.5,
-        fillMode: 'none', cornerRadius: 2,
-        pentagonMode: 'normal', lineOrient: 'horizontal'
-      },
-      {
-        id: uid(),
-        type: 'text',
-        name: 'Teks Melingkar Atas',
-        text: 'INSTANSI RESMI',
-        mode: 'circle_top',
-        x: 0, y: 0,
-        curveRx: 15.8, curveRy: 15.8,
-        fontFamily: 'Arial, sans-serif',
-        fontSize: 3.6,
-        bold: true, italic: false, underline: false,
-        align: 'center',
-        letterSpacing: 0.4,
-        lineHeight: 1.2,
-        textHeight: 1.0,
-        arcOffset: 0,
-        rotation: 0
-      },
-      {
-        id: uid(),
-        type: 'text',
-        name: 'Teks Tengah',
-        text: 'STEMPEL',
-        mode: 'flat',
-        x: 0, y: 0,
-        curveRx: 15, curveRy: 10,
-        fontFamily: 'Arial, sans-serif',
-        fontSize: 3.8,
-        bold: true, italic: false, underline: false,
-        align: 'center',
-        letterSpacing: 0.3,
-        lineHeight: 1.15,
-        textHeight: 1.0,
-        arcOffset: 0,
-        rotation: 0
-      }
-    ]
-  };
-}
-
-let state = {
-  config: {
-    id: 'GLOBAL_CONFIG',
-    paperPreset: 'A4',
-    paperW: 210,
-    paperH: 297,
-    showStampArea: true
-  },
-  stamps: [createDefaultStamp()],
-  drafts: [],
-  textFormats: []
-};
-
-// State UI lokal sementara (tidak disimpan di localStorage)
-let activeStampId = state.stamps[0].id;
-let selectedItemId = state.stamps[0].items[0].id;
-let viewMode = 'paper'; // 'paper' | 'stamp'
-let printPreviewMode = false;
-let zoomLevel = 1;
-
-// Sinkronisasi Cloud
-let lastServerHash = '';
-let isPushing = false;
-let isPulling = false;
-let hasPendingPush = false;
-let pushTimer = null;
-let initializedFromServer = false;
-
-const imgCache = new Map();
-const measureCanvas = document.createElement('canvas');
-const measureCtx = measureCanvas.getContext('2d');
-
-/* =====================================================================
- * SINKRONISASI OTOMATIS 4 DETIK KE GOOGLE SPREADSHEETS
- * ===================================================================== */
-function isUrlConfigured() {
-  return GAS_URL && GAS_URL.startsWith('https://script.google.com/') && !GAS_URL.includes('GANTI_DENGAN_DEPLOYMENT_URL_ANDA');
-}
-
-function setSyncUI(status, text) {
-  const badge = document.getElementById('syncBadge');
-  const label = document.getElementById('syncText');
-  badge.className = 'sync-badge ' + status;
-  label.textContent = text;
-}
-
-function schedulePush() {
-  renderAll();
-  if (!isUrlConfigured()) return;
-  hasPendingPush = true;
-  clearTimeout(pushTimer);
-  pushTimer = setTimeout(pushToServer, 350);
-}
-
-async function pushToServer() {
-  if (!isUrlConfigured() || isPushing) return;
-  isPushing = true;
-  hasPendingPush = false;
-  setSyncUI('syncing', 'Menyimpan...');
-
-  try {
-    const res = await fetch(GAS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ data: state })
-    });
-    const json = await res.json();
-    if (json.status === 'ok') {
-      lastServerHash = json.hash || lastServerHash;
-      initializedFromServer = true;
-      setSyncUI('online', 'Tersinkron ' + formatClock());
-    } else {
-      setSyncUI('error', 'Gagal simpan');
-    }
-  } catch (err) {
-    setSyncUI('error', 'Koneksi terputus');
-  } finally {
-    isPushing = false;
-    if (hasPendingPush) {
-      pushTimer = setTimeout(pushToServer, 250);
-    }
-  }
-}
-
-async function pullFromServer() {
-  if (!isUrlConfigured()) {
-    document.getElementById('urlWarning').classList.add('show');
-    setSyncUI('error', 'URL GAS belum diatur');
-    return;
-  }
-  if (isPushing || hasPendingPush || isPulling) return;
-
-  isPulling = true;
-  try {
-    const url = GAS_URL + '?hash=' + encodeURIComponent(lastServerHash) + '&_t=' + Date.now();
-    const res = await fetch(url);
-    const json = await res.json();
-
-    if (json.status === 'ok') {
-      if (json.changed && json.data) {
-        const remote = json.data;
-        const hasRemoteData = remote.config || (remote.stamps && remote.stamps.length > 0);
-
-        if (hasRemoteData) {
-          if (remote.config) state.config = Object.assign(state.config, remote.config);
-          if (Array.isArray(remote.stamps) && remote.stamps.length > 0) {
-            state.stamps = remote.stamps;
-          }
-          if (Array.isArray(remote.drafts)) state.drafts = remote.drafts;
-          if (Array.isArray(remote.textFormats)) state.textFormats = remote.textFormats;
-
-          // Pastikan activeStampId dan selectedItemId tetap valid
-          if (!state.stamps.some(s => s.id === activeStampId)) {
-            activeStampId = state.stamps[0]?.id || null;
-          }
-          const active = getActiveStamp();
-          if (active && !active.items.some(it => it.id === selectedItemId)) {
-            selectedItemId = active.items[0]?.id || null;
-          }
-
-          lastServerHash = json.hash || '';
-          initializedFromServer = true;
-          renderAll();
-          setSyncUI('online', 'Diperbarui ' + formatClock());
-        } else if (!initializedFromServer) {
-          // Spreadsheet masih kosong -> kirim data awal
-          initializedFromServer = true;
-          pushToServer();
-        }
-      } else {
-        initializedFromServer = true;
-        setSyncUI('online', 'Online ' + formatClock());
-      }
-    } else {
-      setSyncUI('error', 'Error server');
-    }
-  } catch (err) {
-    setSyncUI('error', 'Offline / Gagal tarik');
-  } finally {
-    isPulling = false;
-  }
-}
-
-function formatClock() {
-  const d = new Date();
-  return d.toTimeString().slice(0, 8);
-}
-
-/* =====================================================================
- * HELPER DATA & SELEKSI
- * ===================================================================== */
-function getActiveStamp() {
-  return state.stamps.find(s => s.id === activeStampId) || state.stamps[0] || null;
-}
-
-function getSelectedItem() {
-  const st = getActiveStamp();
-  if (!st) return null;
-  return st.items.find(it => it.id === selectedItemId) || null;
-}
-
-function round2(n) { return Math.round(n * 100) / 100; }
-
-function switchTab(tabId) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
-  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === tabId));
-}
-
-function toggleViewMode() {
-  viewMode = viewMode === 'paper' ? 'stamp' : 'paper';
-  document.getElementById('btnViewMode').textContent = viewMode === 'paper' ? '📄 Tampilan: Kertas' : '🔍 Tampilan: Area Stempel';
-  resetZoom();
-  renderCanvas();
-}
-
-function togglePrintPreview() {
-  printPreviewMode = !printPreviewMode;
-  document.getElementById('btnPrintPreview').classList.toggle('active', printPreviewMode);
-  renderCanvas();
-}
-
-function toggleShowArea() {
-  state.config.showStampArea = !state.config.showStampArea;
-  schedulePush();
-}
-
-/* =====================================================================
- * 1. FITUR HALAMAN
- * ===================================================================== */
-function setPaperPreset(preset) {
-  state.config.paperPreset = preset;
-  if (preset === 'A4') { state.config.paperW = 210; state.config.paperH = 297; }
-  else if (preset === 'F4') { state.config.paperW = 215; state.config.paperH = 330; }
-  schedulePush();
-}
-
-function setCustomPaper() {
-  const w = Math.max(30, parseFloat(document.getElementById('inPaperW').value) || 210);
-  const h = Math.max(30, parseFloat(document.getElementById('inPaperH').value) || 297);
-  state.config.paperPreset = 'CUSTOM';
-  state.config.paperW = w;
-  state.config.paperH = h;
-  schedulePush();
-}
-
-function addNewStamp() {
-  const idx = state.stamps.length + 1;
-  const col = (state.stamps.length % 3);
-  const row = Math.floor(state.stamps.length / 3);
-  const st = createDefaultStamp('Stempel ' + idx, 45 + col * 58, 45 + row * 58);
-  state.stamps.push(st);
-  activeStampId = st.id;
-  selectedItemId = st.items[0]?.id || null;
-  schedulePush();
-}
-
-function selectStamp(id) {
-  activeStampId = id;
-  const st = getActiveStamp();
-  selectedItemId = st?.items[0]?.id || null;
-  renderAll();
-}
-
-function duplicateStamp(id, ev) {
-  ev.stopPropagation();
-  const src = state.stamps.find(s => s.id === id);
-  if (!src) return;
-  const clone = JSON.parse(JSON.stringify(src));
-  clone.id = uid();
-  clone.name = src.name + ' (Salinan)';
-  clone.paperX = Math.min(state.config.paperW - 25, src.paperX + 48);
-  clone.items.forEach(it => it.id = uid());
-  state.stamps.push(clone);
-  activeStampId = clone.id;
-  selectedItemId = clone.items[0]?.id || null;
-  schedulePush();
-}
-
-function deleteStamp(id, ev) {
-  ev.stopPropagation();
-  if (state.stamps.length <= 1) return alert('Minimal harus ada 1 stempel di halaman.');
-  state.stamps = state.stamps.filter(s => s.id !== id);
-  if (activeStampId === id) {
-    activeStampId = state.stamps[0].id;
-    selectedItemId = state.stamps[0].items[0]?.id || null;
-  }
-  schedulePush();
-}
-
-function renameActiveStamp(val) {
-  const st = getActiveStamp();
-  if (!st) return;
-  st.name = val;
-  schedulePush();
-}
-
-function moveStampOnPaper(dx, dy) {
-  const st = getActiveStamp();
-  if (!st) return;
-  st.paperX = round2(Math.max(5, Math.min(state.config.paperW - 5, st.paperX + dx)));
-  st.paperY = round2(Math.max(5, Math.min(state.config.paperH - 5, st.paperY + dy)));
-  schedulePush();
-}
-
-function centerStampOnPaper() {
-  const st = getActiveStamp();
-  if (!st) return;
-  st.paperX = round2(state.config.paperW / 2);
-  st.paperY = round2(state.config.paperH / 2);
-  schedulePush();
-}
-
-function setStampNegative(flag) {
-  const st = getActiveStamp();
-  if (!st) return;
-  st.negative = flag;
-  schedulePush();
-}
-
-function setStampAreaMode(isCustom) {
-  const st = getActiveStamp();
-  if (!st) return;
-  st.customAreaEnabled = isCustom;
-  schedulePush();
-}
-
-function adjustAreaPadding(delta) {
-  const st = getActiveStamp();
-  if (!st) return;
-  st.areaPadding = round2(Math.max(0, Math.min(20, (st.areaPadding || 0) + delta)));
-  schedulePush();
-}
-
-function adjustCustomArea(dw, dh) {
-  const st = getActiveStamp();
-  if (!st) return;
-  st.customAreaW = round2(Math.max(10, Math.min(200, (st.customAreaW || 44) + dw)));
-  st.customAreaH = round2(Math.max(10, Math.min(200, (st.customAreaH || 44) + dh)));
-  schedulePush();
-}
-
-// Ubah Semua Posisi Item Secara Grup
-function moveAllItems(dx, dy) {
-  const st = getActiveStamp();
-  if (!st) return;
-  st.items.forEach(it => {
-    it.x = round2((it.x || 0) + dx);
-    it.y = round2((it.y || 0) + dy);
-  });
-  schedulePush();
-}
-
-function centerAllItems() {
-  const st = getActiveStamp();
-  if (!st || st.items.length === 0) return;
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  st.items.forEach(it => {
-    const x = it.x || 0, y = it.y || 0;
-    const hw = (it.w || (it.curveRx ? it.curveRx * 2 : 10)) / 2;
-    const hh = (it.h || (it.curveRy ? it.curveRy * 2 : 10)) / 2;
-    minX = Math.min(minX, x - hw); maxX = Math.max(maxX, x + hw);
-    minY = Math.min(minY, y - hh); maxY = Math.max(maxY, y + hh);
-  });
-  const cx = (minX + maxX) / 2;
-  const cy = (minY + maxY) / 2;
-  st.items.forEach(it => {
-    it.x = round2((it.x || 0) - cx);
-    it.y = round2((it.y || 0) - cy);
-  });
-  schedulePush();
-}
-
-// Ubah Semua Ukuran Item Secara Grup
-function scaleAllItems(factor) {
-  const st = getActiveStamp();
-  if (!st) return;
-  st.items.forEach(it => {
-    it.x = round2((it.x || 0) * factor);
-    it.y = round2((it.y || 0) * factor);
-    if (it.type === 'shape') {
-      it.w = round2(Math.max(1, it.w * factor));
-      it.h = round2(Math.max(1, it.h * factor));
-      it.strokeWidth = round2(Math.max(0.1, it.strokeWidth * factor));
-      if (it.cornerRadius) it.cornerRadius = round2(it.cornerRadius * factor);
-    } else if (it.type === 'text') {
-      it.fontSize = round2(Math.max(1, it.fontSize * factor));
-      it.curveRx = round2(Math.max(3, (it.curveRx || 15) * factor));
-      it.curveRy = round2(Math.max(3, (it.curveRy || 15) * factor));
-      it.letterSpacing = round2((it.letterSpacing || 0) * factor);
-    } else if (it.type === 'image') {
-      it.w = round2(Math.max(2, it.w * factor));
-      it.h = round2(Math.max(2, it.h * factor));
-    }
-  });
-  schedulePush();
-}
-
-// Draft
-function saveCurrentAsDraft() {
-  const st = getActiveStamp();
-  if (!st) return;
-  const name = prompt('Nama draft stempel:', st.name + ' (Draft)');
-  if (!name) return;
-  const clone = JSON.parse(JSON.stringify(st));
-  clone.id = uid();
-  clone.name = name.trim();
-  state.drafts.push(clone);
-  schedulePush();
-}
-
-function useDraftAsNewStamp(draftId) {
-  const dr = state.drafts.find(d => d.id === draftId);
-  if (!dr) return;
-  const clone = JSON.parse(JSON.stringify(dr));
-  clone.id = uid();
-  clone.name = dr.name + ' #' + (state.stamps.length + 1);
-  const col = (state.stamps.length % 3);
-  const row = Math.floor(state.stamps.length / 3);
-  clone.paperX = Math.min(state.config.paperW - 25, 45 + col * 58);
-  clone.paperY = Math.min(state.config.paperH - 25, 45 + row * 58);
-  clone.items.forEach(it => it.id = uid());
-  state.stamps.push(clone);
-  activeStampId = clone.id;
-  selectedItemId = clone.items[0]?.id || null;
-  schedulePush();
-}
-
-function deleteDraft(draftId, ev) {
-  ev.stopPropagation();
-  state.drafts = state.drafts.filter(d => d.id !== draftId);
-  schedulePush();
-}
-
-/* =====================================================================
- * 2. FITUR BENTUK
- * ===================================================================== */
-function addShape(shapeType) {
-  const st = getActiveStamp();
-  if (!st) return;
-  const labels = {
-    circle: 'Lingkaran',
-    oval: 'Oval',
-    rect: 'Segi Empat',
-    pentagon: 'Segi Lima',
-    star: 'Bintang',
-    line: 'Garis Lurus'
-  };
-  const count = st.items.filter(i => i.type === 'shape' && i.shapeType === shapeType).length + 1;
-  const item = {
-    id: uid(),
-    type: 'shape',
-    shapeType,
-    name: labels[shapeType] + ' ' + count,
-    x: 0, y: 0,
-    w: shapeType === 'oval' ? 46 : (shapeType === 'rect' ? 48 : (shapeType === 'star' ? 6 : 36)),
-    h: shapeType === 'oval' ? 30 : (shapeType === 'rect' ? 22 : (shapeType === 'star' ? 6 : 36)),
-    rotation: 0,
-    strokeWidth: shapeType === 'star' ? 0.3 : 0.8,
-    fillMode: shapeType === 'star' ? 'black' : 'none',
-    cornerRadius: 2.5,
-    pentagonMode: 'normal',
-    lineOrient: 'horizontal'
-  };
-  st.items.push(item);
-  selectedItemId = item.id;
-  schedulePush();
-}
-
-function adjShapeSize(dw, dh) {
-  const it = getSelectedItem();
-  if (!it || it.type !== 'shape') return;
-  if (it.shapeType === 'circle' || it.shapeType === 'star') {
-    const delta = dw !== 0 ? dw : dh;
-    it.w = round2(Math.max(1, it.w + delta));
-    it.h = it.w;
-  } else if (it.shapeType === 'line') {
-    it.w = round2(Math.max(2, it.w + (dw !== 0 ? dw : dh)));
-  } else {
-    it.w = round2(Math.max(1, it.w + dw));
-    it.h = round2(Math.max(1, it.h + dh));
-  }
-  schedulePush();
-}
-
-/* =====================================================================
- * 3. FITUR TULISAN
- * ===================================================================== */
-function addTextItem() {
-  const st = getActiveStamp();
-  if (!st) return;
-  const count = st.items.filter(i => i.type === 'text').length + 1;
-  const item = {
-    id: uid(),
-    type: 'text',
-    name: 'Tulisan ' + count,
-    text: 'TEKS STEMPEL',
-    mode: 'flat',
-    x: 0, y: 0,
-    curveRx: 15.5,
-    curveRy: 11.0,
-    fontFamily: 'Arial, sans-serif',
-    fontSize: 3.6,
-    bold: true,
-    italic: false,
-    underline: false,
-    align: 'center',
-    letterSpacing: 0.3,
-    lineHeight: 1.2,
-    textHeight: 1.0,
-    arcOffset: 0,
-    rotation: 0
-  };
-  st.items.push(item);
-  selectedItemId = item.id;
-  schedulePush();
-}
-
-function setTextMode(mode) {
-  const it = getSelectedItem();
-  if (!it || it.type !== 'text') return;
-  it.mode = mode;
-  if (mode === 'circle_top' || mode === 'circle_bottom') {
-    it.curveRy = it.curveRx;
-  }
-  schedulePush();
-}
-
-function adjCurveSize(drx, dry) {
-  const it = getSelectedItem();
-  if (!it || it.type !== 'text') return;
-  if (it.mode === 'circle_top' || it.mode === 'circle_bottom') {
-    const d = drx !== 0 ? drx : dry;
-    it.curveRx = round2(Math.max(3, (it.curveRx || 15) + d));
-    it.curveRy = it.curveRx;
-  } else {
-    it.curveRx = round2(Math.max(3, (it.curveRx || 15) + drx));
-    it.curveRy = round2(Math.max(3, (it.curveRy || 11) + dry));
-  }
-  schedulePush();
-}
-
-function toggleTextProp(prop) {
-  const it = getSelectedItem();
-  if (!it || it.type !== 'text') return;
-  it[prop] = !it[prop];
-  schedulePush();
-}
-
-function saveCurrentTextFormat() {
-  const it = getSelectedItem();
-  if (!it || it.type !== 'text') return;
-  const name = prompt('Nama format tulisan:', 'Format ' + (state.textFormats.length + 1));
-  if (!name) return;
-  state.textFormats.push({
-    id: uid(),
-    name: name.trim(),
-    mode: it.mode,
-    curveRx: it.curveRx,
-    curveRy: it.curveRy,
-    fontFamily: it.fontFamily,
-    fontSize: it.fontSize,
-    bold: it.bold,
-    italic: it.italic,
-    underline: it.underline,
-    align: it.align,
-    letterSpacing: it.letterSpacing,
-    lineHeight: it.lineHeight,
-    textHeight: it.textHeight
-  });
-  schedulePush();
-}
-
-function applyTextFormat(fmtId) {
-  const it = getSelectedItem();
-  if (!it || it.type !== 'text') {
-    alert('Pilih salah satu item tulisan terlebih dahulu.');
-    return;
-  }
-  const fmt = state.textFormats.find(f => f.id === fmtId);
-  if (!fmt) return;
-  Object.assign(it, {
-    mode: fmt.mode,
-    curveRx: fmt.curveRx,
-    curveRy: fmt.curveRy,
-    fontFamily: fmt.fontFamily,
-    fontSize: fmt.fontSize,
-    bold: fmt.bold,
-    italic: fmt.italic,
-    underline: fmt.underline,
-    align: fmt.align,
-    letterSpacing: fmt.letterSpacing,
-    lineHeight: fmt.lineHeight,
-    textHeight: fmt.textHeight
-  });
-  schedulePush();
-}
-
-function deleteTextFormat(fmtId, ev) {
-  ev.stopPropagation();
-  state.textFormats = state.textFormats.filter(f => f.id !== fmtId);
-  schedulePush();
-}
-
-/* =====================================================================
- * 4. FITUR IMPORT GAMBAR (HAPUS LATAR & HITAM OTOMATIS)
- * ===================================================================== */
-function handleImageUpload(ev) {
-  const file = ev.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const img = new Image();
-    img.onload = function() {
-      // Perkecil resolusi mentah secukupnya (maks 340px) agar tajam dicetak & cepat sinkron
-      const MAX_DIM = 340;
-      let cw = img.width, ch = img.height;
-      if (cw > MAX_DIM || ch > MAX_DIM) {
-        const ratio = Math.min(MAX_DIM / cw, MAX_DIM / ch);
-        cw = Math.round(cw * ratio);
-        ch = Math.round(ch * ratio);
-      }
-      const c = document.createElement('canvas');
-      c.width = cw; c.height = ch;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0, cw, ch);
-      const rawDataUrl = c.toDataURL('image/png');
-
-      const st = getActiveStamp();
-      if (!st) return;
-      const aspect = cw / ch;
-      const wMm = 14;
-      const hMm = round2(wMm / aspect);
-
-      const item = {
-        id: uid(),
-        type: 'image',
-        name: file.name.replace(/\.[^.]+$/, '').slice(0, 22) || 'Gambar',
-        rawDataUrl,
-        aspect,
-        x: 0, y: 0,
-        w: wMm, h: hMm,
-        rotation: 0,
-        removeBg: true,
-        bgThreshold: 45,
-        autoBlack: true,
-        blackThreshold: 165,
-        negative: false
-      };
-      st.items.push(item);
-      selectedItemId = item.id;
-      schedulePush();
+      stamps: [],
+      drafts: [],
+      textFormats: []
     };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
-  ev.target.value = '';
-}
 
-function toggleImageProp(prop) {
-  const it = getSelectedItem();
-  if (!it || it.type !== 'image') return;
-  it[prop] = !it[prop];
-  schedulePush();
-}
+    const uiState = {
+      activeStampId: null,
+      selectedShapeId: null,
+      selectedTextId: null,
+      selectedImageId: null,
+      zoom: 1.4,
+      lastRemoteHash: null,
+      isPushing: false,
+      hasLocalPendingChanges: false,
+      pushTimer: null,
+      initializedFromServer: false
+    };
 
-function adjImageScale(dw) {
-  const it = getSelectedItem();
-  if (!it || it.type !== 'image') return;
-  const aspect = it.aspect || (it.w / it.h) || 1;
-  it.w = round2(Math.max(2, Math.min(120, it.w + dw)));
-  it.h = round2(it.w / aspect);
-  schedulePush();
-}
+    const measureCanvas = document.createElement('canvas');
+    const measureCtx = measureCanvas.getContext('2d');
 
-function getProcessedImageUrl(item, stampNegative) {
-  const effectiveNeg = Boolean(item.negative) !== Boolean(stampNegative);
-  const key = [
-    item.id, item.removeBg, item.bgThreshold,
-    item.autoBlack, item.blackThreshold, effectiveNeg,
-    item.rawDataUrl ? item.rawDataUrl.length : 0
-  ].join('|');
-
-  if (imgCache.has(key)) return imgCache.get(key);
-
-  // Proses secara sinkron melalui Image cache jika belum tersedia
-  const placeholder = item.rawDataUrl;
-  const img = new Image();
-  img.onload = function() {
-    const c = document.createElement('canvas');
-    c.width = img.width;
-    c.height = img.height;
-    const ctx = c.getContext('2d');
-    ctx.drawImage(img, 0, 0);
-    const imgData = ctx.getImageData(0, 0, c.width, c.height);
-    const d = imgData.data;
-
-    // Deteksi warna latar belakang rata-rata dari 4 sudut
-    const corners = [
-      0,
-      (c.width - 1) * 4,
-      (c.height - 1) * c.width * 4,
-      ((c.height - 1) * c.width + (c.width - 1)) * 4
-    ];
-    let bgR = 0, bgG = 0, bgB = 0, validCorners = 0;
-    corners.forEach(idx => {
-      if (d[idx + 3] > 20) {
-        bgR += d[idx]; bgG += d[idx + 1]; bgB += d[idx + 2];
-        validCorners++;
-      }
-    });
-    if (validCorners > 0) {
-      bgR /= validCorners; bgG /= validCorners; bgB /= validCorners;
-    } else {
-      bgR = 255; bgG = 255; bgB = 255;
+    function uid(prefix = 'id') {
+      return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
     }
 
-    const bgTol = item.bgThreshold ?? 45;
-    const blackThr = item.blackThreshold ?? 165;
-
-    for (let i = 0; i < d.length; i += 4) {
-      let r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
-      if (a < 15) {
-        d[i + 3] = 0;
-        continue;
-      }
-
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-
-      // 1. Hapus latar belakang otomatis
-      if (item.removeBg) {
-        const dist = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
-        if (dist <= bgTol || lum > 250 - (bgTol * 0.25)) {
-          d[i + 3] = 0;
-          continue;
-        }
-      }
-
-      // 2. Ubah warna menjadi hitam otomatis
-      if (item.autoBlack) {
-        if (lum < blackThr) {
-          r = g = b = 0;
-          a = 255;
-        } else {
-          if (item.removeBg) {
-            d[i + 3] = 0;
-            continue;
-          } else {
-            r = g = b = 255;
-          }
-        }
-      }
-
-      // 3. Positif / Negatif
-      if (effectiveNeg) {
-        r = 255 - r;
-        g = 255 - g;
-        b = 255 - b;
-      }
-
-      d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = a;
-    }
-
-    ctx.putImageData(imgData, 0, 0);
-    imgCache.set(key, c.toDataURL('image/png'));
-    renderCanvas();
-  };
-  img.src = item.rawDataUrl;
-  return placeholder;
-}
-
-/* =====================================================================
- * AKSI UMUM ITEM (POSISI, ROTASI, HAPUS)
- * ===================================================================== */
-function updateSelectedItem(patch) {
-  const it = getSelectedItem();
-  if (!it) return;
-  Object.assign(it, patch);
-  schedulePush();
-}
-
-function adjNumProp(prop, delta, min, max) {
-  const it = getSelectedItem();
-  if (!it) return;
-  const cur = Number(it[prop] || 0);
-  it[prop] = round2(Math.max(min, Math.min(max, cur + delta)));
-  schedulePush();
-}
-
-function moveSelectedItem(dx, dy) {
-  const it = getSelectedItem();
-  if (!it) return;
-  it.x = round2((it.x || 0) + dx);
-  it.y = round2((it.y || 0) + dy);
-  schedulePush();
-}
-
-function centerSelectedItem() {
-  const it = getSelectedItem();
-  if (!it) return;
-  it.x = 0;
-  it.y = 0;
-  schedulePush();
-}
-
-function selectItem(id) {
-  selectedItemId = id;
-  renderAll();
-}
-
-function deleteItem(id, ev) {
-  ev.stopPropagation();
-  const st = getActiveStamp();
-  if (!st) return;
-  st.items = st.items.filter(i => i.id !== id);
-  if (selectedItemId === id) {
-    selectedItemId = st.items[0]?.id || null;
-  }
-  schedulePush();
-}
-
-/* =====================================================================
- * GEOMETRI SVG (BENTUK, SEGI LIMA KUBAH, BINTANG, TEKS MELINGKAR/OVAL)
- * ===================================================================== */
-function buildPentagonPath(w, h, mode = 'normal') {
-  const rx = w / 2, ry = h / 2;
-  const pts = [];
-  for (let k = 0; k < 5; k++) {
-    const a = -Math.PI / 2 + (k * 2 * Math.PI) / 5;
-    pts.push({ x: rx * Math.cos(a), y: ry * Math.sin(a) });
-  }
-  if (mode !== 'dome') {
-    return 'M ' + pts.map(p => `${p.x.toFixed(3)} ${p.y.toFixed(3)}`).join(' L ') + ' Z';
-  }
-
-  // Segi lima dengan semua 5 sudut berbentuk kubah (arch/dome)
-  let d = '';
-  for (let k = 0; k < 5; k++) {
-    const prev = pts[(k + 4) % 5];
-    const curr = pts[k];
-    const next = pts[(k + 1) % 5];
-
-    const sx = prev.x + (curr.x - prev.x) * 0.72;
-    const sy = prev.y + (curr.y - prev.y) * 0.72;
-    const ex = curr.x + (next.x - curr.x) * 0.28;
-    const ey = curr.y + (next.y - curr.y) * 0.28;
-
-    const len = Math.hypot(curr.x, curr.y) || 1;
-    const nx = curr.x / len;
-    const ny = curr.y / len;
-    const chord = Math.hypot(ex - sx, ey - sy);
-    const domeH = chord * 0.72;
-
-    const c1x = sx + nx * domeH;
-    const c1y = sy + ny * domeH;
-    const c2x = ex + nx * domeH;
-    const c2y = ey + ny * domeH;
-
-    if (k === 0) d += `M ${sx.toFixed(3)} ${sy.toFixed(3)} `;
-    else d += `L ${sx.toFixed(3)} ${sy.toFixed(3)} `;
-    d += `C ${c1x.toFixed(3)} ${c1y.toFixed(3)}, ${c2x.toFixed(3)} ${c2y.toFixed(3)}, ${ex.toFixed(3)} ${ey.toFixed(3)} `;
-  }
-  return d + 'Z';
-}
-
-function buildStarPath(w, h) {
-  const rx = w / 2, ry = h / 2;
-  const irx = rx * 0.4, iry = ry * 0.4;
-  const pts = [];
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const useOuter = i % 2 === 0;
-    pts.push({
-      x: (useOuter ? rx : irx) * Math.cos(a),
-      y: (useOuter ? ry : iry) * Math.sin(a)
-    });
-  }
-  return 'M ' + pts.map(p => `${p.x.toFixed(3)} ${p.y.toFixed(3)}`).join(' L ') + ' Z';
-}
-
-function renderShapeGeometry(shapeType, w, h, cornerRadius, pentagonMode, lineOrient, attrs) {
-  if (shapeType === 'circle') {
-    const r = Math.max(0.5, w / 2);
-    return `<circle cx="0" cy="0" r="${r.toFixed(3)}" ${attrs} />`;
-  }
-  if (shapeType === 'oval') {
-    return `<ellipse cx="0" cy="0" rx="${(w / 2).toFixed(3)}" ry="${(h / 2).toFixed(3)}" ${attrs} />`;
-  }
-  if (shapeType === 'rect') {
-    const r = Math.min(cornerRadius || 0, w / 2, h / 2);
-    return `<rect x="${(-w / 2).toFixed(3)}" y="${(-h / 2).toFixed(3)}" width="${w.toFixed(3)}" height="${h.toFixed(3)}" rx="${r.toFixed(3)}" ry="${r.toFixed(3)}" ${attrs} />`;
-  }
-  if (shapeType === 'pentagon') {
-    return `<path d="${buildPentagonPath(w, h, pentagonMode)}" ${attrs} />`;
-  }
-  if (shapeType === 'star') {
-    return `<path d="${buildStarPath(w, h)}" ${attrs} />`;
-  }
-  if (shapeType === 'line') {
-    if (lineOrient === 'vertical') {
-      return `<line x1="0" y1="${(-w / 2).toFixed(3)}" x2="0" y2="${(w / 2).toFixed(3)}" ${attrs} />`;
-    }
-    return `<line x1="${(-w / 2).toFixed(3)}" y1="0" x2="${(w / 2).toFixed(3)}" y2="0" ${attrs} />`;
-  }
-  return '';
-}
-
-// Cari bentuk garis terluar otomatis untuk menyesuaikan bentuk area stempel
-function getStampAreaSpec(stamp) {
-  const pad = stamp.areaPadding ?? 2.0;
-  let outer = null;
-  let maxArea = -1;
-
-  (stamp.items || []).forEach(it => {
-    if (it.type === 'shape' && it.shapeType !== 'line') {
-      const area = (it.w || 1) * (it.h || 1);
-      if (area > maxArea) {
-        maxArea = area;
-        outer = it;
-      }
-    }
-  });
-
-  if (stamp.customAreaEnabled) {
-    const cw = stamp.customAreaW || 44;
-    const ch = stamp.customAreaH || 44;
-    if (outer) {
+    function createDefaultStamp(name = 'Stempel 1') {
       return {
-        shapeType: outer.shapeType,
-        x: outer.x || 0,
-        y: outer.y || 0,
-        w: cw,
-        h: ch,
-        rotation: outer.rotation || 0,
-        cornerRadius: (outer.cornerRadius || 0) + pad,
-        pentagonMode: outer.pentagonMode || 'normal'
+        id: uid('stp'),
+        name: name,
+        paperX: 20,
+        paperY: 20,
+        outerMargin: 2.0,
+        negative: false,
+        shapes: [
+          {
+            id: uid('shp'),
+            name: 'Lingkaran Luar',
+            type: 'circle',
+            x: 0, y: 0,
+            w: 40, h: 40,
+            rx: 2,
+            rotation: 0,
+            strokeWidth: 0.9,
+            filled: false,
+            orientation: 'horizontal'
+          },
+          {
+            id: uid('shp'),
+            name: 'Lingkaran Dalam',
+            type: 'circle',
+            x: 0, y: 0,
+            w: 28, h: 28,
+            rx: 2,
+            rotation: 0,
+            strokeWidth: 0.5,
+            filled: false,
+            orientation: 'horizontal'
+          }
+        ],
+        texts: [
+          {
+            id: uid('txt'),
+            content: 'PERUSAHAAN CONTOH',
+            mode: 'circle_top',
+            font: 'Arimo, Arial, sans-serif',
+            bold: true,
+            italic: false,
+            underline: false,
+            align: 'center',
+            size: 3.6,
+            letterSpacing: 0.3,
+            lineHeight: 1.2,
+            scaleY: 1.0,
+            curveRx: 16.5,
+            curveRy: 16.5,
+            twist: 0,
+            rotation: 0,
+            x: 0, y: 0
+          },
+          {
+            id: uid('txt'),
+            content: 'INDONESIA',
+            mode: 'circle_bottom',
+            font: 'Arimo, Arial, sans-serif',
+            bold: true,
+            italic: false,
+            underline: false,
+            align: 'center',
+            size: 3.4,
+            letterSpacing: 0.5,
+            lineHeight: 1.2,
+            scaleY: 1.0,
+            curveRx: 16.5,
+            curveRy: 16.5,
+            twist: 0,
+            rotation: 0,
+            x: 0, y: 0
+          },
+          {
+            id: uid('txt'),
+            content: 'RESMI',
+            mode: 'straight',
+            font: "'Montserrat', sans-serif",
+            bold: true,
+            italic: false,
+            underline: false,
+            align: 'center',
+            size: 4.5,
+            letterSpacing: 0.3,
+            lineHeight: 1.15,
+            scaleY: 1.1,
+            curveRx: 15,
+            curveRy: 10,
+            twist: 0,
+            rotation: 0,
+            x: 0, y: 0
+          }
+        ],
+        images: []
       };
     }
-    return { shapeType: 'rect', x: 0, y: 0, w: cw, h: ch, rotation: 0, cornerRadius: 2, pentagonMode: 'normal' };
-  }
 
-  if (outer) {
-    const extra = (outer.strokeWidth || 0) + pad * 2;
-    return {
-      shapeType: outer.shapeType,
-      x: outer.x || 0,
-      y: outer.y || 0,
-      w: (outer.w || 30) + extra,
-      h: (outer.shapeType === 'circle' || outer.shapeType === 'star' ? (outer.w || 30) : (outer.h || 30)) + extra,
-      rotation: outer.rotation || 0,
-      cornerRadius: (outer.cornerRadius || 0) + pad,
-      pentagonMode: outer.pentagonMode || 'normal'
-    };
-  }
-
-  // Fallback jika belum ada bentuk luar
-  return {
-    shapeType: 'rect',
-    x: 0, y: 0,
-    w: 40 + pad * 2,
-    h: 40 + pad * 2,
-    rotation: 0,
-    cornerRadius: 2,
-    pentagonMode: 'normal'
-  };
-}
-
-function escapeXml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function renderCurvedTextSVG(item, color) {
-  const raw = (item.text || '').replace(/\r?\n/g, ' ');
-  if (!raw) return '';
-
-  const isTop = item.mode === 'circle_top' || item.mode === 'oval_top';
-  const rx = Math.max(2, item.curveRx || 15);
-  const ry = (item.mode === 'circle_top' || item.mode === 'circle_bottom') ? rx : Math.max(2, item.curveRy || 10);
-  const dir = isTop ? 1 : -1;
-  const baseTheta = (isTop ? -Math.PI / 2 : Math.PI / 2) + ((item.arcOffset || 0) * Math.PI) / 180;
-
-  // Bangun tabel panjang busur elips/lingkaran (720 segmen)
-  const N = 720;
-  const angles = new Float64Array(N + 1);
-  const arcs = new Float64Array(N + 1);
-  let totalLen = 0;
-
-  let prevX = rx * Math.cos(baseTheta - dir * Math.PI);
-  let prevY = ry * Math.sin(baseTheta - dir * Math.PI);
-  angles[0] = -Math.PI;
-  arcs[0] = 0;
-
-  for (let i = 1; i <= N; i++) {
-    const phi = -Math.PI + (i / N) * 2 * Math.PI;
-    const th = baseTheta + dir * phi;
-    const x = rx * Math.cos(th);
-    const y = ry * Math.sin(th);
-    totalLen += Math.hypot(x - prevX, y - prevY);
-    angles[i] = phi;
-    arcs[i] = totalLen;
-    prevX = x; prevY = y;
-  }
-  const midArc = arcs[N / 2];
-
-  // Ukur lebar tiap karakter secara akurat
-  const fontScale = 10; // pakai ukuran px besar lalu bagi 10 agar presisi
-  const weight = item.bold ? 'bold' : 'normal';
-  const style = item.italic ? 'italic' : 'normal';
-  measureCtx.font = `${style} ${weight} ${item.fontSize * fontScale}px ${item.fontFamily}`;
-
-  const chars = Array.from(raw);
-  const widths = chars.map(ch => measureCtx.measureText(ch).width / fontScale);
-  const sp = item.letterSpacing || 0;
-  const totalTextW = widths.reduce((a, b) => a + b, 0) + Math.max(0, chars.length - 1) * sp;
-
-  let startS = midArc - totalTextW / 2;
-  if (item.align === 'left') startS = midArc;
-  else if (item.align === 'right') startS = midArc - totalTextW;
-
-  function findPhiAtArc(targetS) {
-    let s = ((targetS % totalLen) + totalLen) % totalLen;
-    let lo = 0, hi = N;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (arcs[mid] < s) lo = mid + 1;
-      else hi = mid;
-    }
-    if (lo === 0) return angles[0];
-    const s0 = arcs[lo - 1], s1 = arcs[lo];
-    const t = s1 === s0 ? 0 : (s - s0) / (s1 - s0);
-    return angles[lo - 1] + t * (angles[lo] - angles[lo - 1]);
-  }
-
-  let cursor = 0;
-  let out = '';
-  const dec = item.underline ? 'underline' : 'none';
-  const sy = item.textHeight || 1;
-
-  for (let i = 0; i < chars.length; i++) {
-    const w = widths[i];
-    const sCenter = startS + cursor + w / 2;
-    cursor += w + sp;
-
-    if (chars[i] === ' ') continue;
-
-    const phi = findPhiAtArc(sCenter);
-    const th = baseTheta + dir * phi;
-    const x = rx * Math.cos(th);
-    const y = ry * Math.sin(th);
-
-    // Vektor singgung arah baca
-    const dx = -rx * Math.sin(th) * dir;
-    const dy = ry * Math.cos(th) * dir;
-    const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
-
-    out += `<text x="0" y="0" fill="${color}" font-family="${escapeXml(item.fontFamily)}" font-size="${item.fontSize}" font-weight="${weight}" font-style="${style}" text-decoration="${dec}" text-anchor="middle" dominant-baseline="central" transform="translate(${x.toFixed(3)},${y.toFixed(3)}) rotate(${deg.toFixed(2)}) scale(1,${sy.toFixed(3)})">${escapeXml(chars[i])}</text>`;
-  }
-
-  return out;
-}
-
-function renderFlatTextSVG(item, color) {
-  const lines = String(item.text || '').split(/\r?\n/);
-  const weight = item.bold ? 'bold' : 'normal';
-  const style = item.italic ? 'italic' : 'normal';
-  const dec = item.underline ? 'underline' : 'none';
-  const anchor = item.align === 'left' ? 'start' : (item.align === 'right' ? 'end' : 'middle');
-  const lineStep = item.fontSize * (item.lineHeight || 1.2);
-  const startY = -((lines.length - 1) * lineStep) / 2;
-  const sy = item.textHeight || 1;
-  const extraRot = item.arcOffset || 0;
-
-  let out = `<g transform="rotate(${extraRot}) scale(1,${sy.toFixed(3)})">`;
-  lines.forEach((line, idx) => {
-    const y = startY + idx * lineStep;
-    out += `<text x="0" y="${y.toFixed(3)}" fill="${color}" font-family="${escapeXml(item.fontFamily)}" font-size="${item.fontSize}" font-weight="${weight}" font-style="${style}" text-decoration="${dec}" text-anchor="${anchor}" dominant-baseline="central" letter-spacing="${(item.letterSpacing || 0).toFixed(3)}">${escapeXml(line || ' ')}</text>`;
-  });
-  out += `</g>`;
-  return out;
-}
-
-function renderStampSVG(stamp, isPrint) {
-  const area = getStampAreaSpec(stamp);
-  const fg = stamp.negative ? '#ffffff' : '#000000';
-  const bg = stamp.negative ? '#000000' : '#ffffff';
-  const clipId = 'clip_' + stamp.id + (isPrint ? '_p' : '_v');
-
-  let defs = `<clipPath id="${clipId}"><g transform="translate(${area.x},${area.y}) rotate(${area.rotation})">${renderShapeGeometry(area.shapeType, area.w, area.h, area.cornerRadius, area.pentagonMode, 'horizontal', '')}</g></clipPath>`;
-
-  let inner = '';
-
-  // Jika mode negatif: isi area stempel dengan warna hitam mengikuti bentuk terluar
-  if (stamp.negative) {
-    inner += `<g transform="translate(${area.x},${area.y}) rotate(${area.rotation})">${renderShapeGeometry(area.shapeType, area.w, area.h, area.cornerRadius, area.pentagonMode, 'horizontal', 'fill="#000000" stroke="none"')}</g>`;
-  }
-
-  // Render semua item dalam urutan
-  let itemsSvg = '';
-  (stamp.items || []).forEach(it => {
-    const isSel = !isPrint && !printPreviewMode && stamp.id === activeStampId && it.id === selectedItemId;
-    const xform = `translate(${(it.x || 0).toFixed(3)},${(it.y || 0).toFixed(3)}) rotate(${(it.rotation || 0).toFixed(2)})`;
-
-    if (it.type === 'shape') {
-      let fillVal = 'none';
-      if (it.fillMode === 'black') fillVal = fg;
-      else if (it.fillMode === 'white') fillVal = bg;
-
-      const strokeVal = (it.strokeWidth || 0) > 0 ? fg : 'none';
-      const attrs = `fill="${fillVal}" stroke="${strokeVal}" stroke-width="${(it.strokeWidth || 0).toFixed(3)}" stroke-linecap="round" stroke-linejoin="round"`;
-      itemsSvg += `<g transform="${xform}" onclick="event.stopPropagation(); selectStamp('${stamp.id}'); selectItem('${it.id}')">${renderShapeGeometry(it.shapeType, it.w, it.h, it.cornerRadius, it.pentagonMode, it.lineOrient, attrs)}</g>`;
-    } else if (it.type === 'text') {
-      const textBody = it.mode === 'flat' ? renderFlatTextSVG(it, fg) : renderCurvedTextSVG(it, fg);
-      itemsSvg += `<g transform="${xform}" style="cursor:pointer" onclick="event.stopPropagation(); selectStamp('${stamp.id}'); selectItem('${it.id}')">${textBody}</g>`;
-    } else if (it.type === 'image') {
-      const url = getProcessedImageUrl(it, stamp.negative);
-      itemsSvg += `<g transform="${xform}" style="cursor:pointer" onclick="event.stopPropagation(); selectStamp('${stamp.id}'); selectItem('${it.id}')">
-        <image href="${url}" x="${(-it.w / 2).toFixed(3)}" y="${(-it.h / 2).toFixed(3)}" width="${it.w.toFixed(3)}" height="${it.h.toFixed(3)}" preserveAspectRatio="none" />
-      </g>`;
+    function getActiveStamp() {
+      if (!appState.stamps.length) {
+        const s = createDefaultStamp('Stempel 1');
+        appState.stamps.push(s);
+        uiState.activeStampId = s.id;
+      }
+      let s = appState.stamps.find(st => st.id === uiState.activeStampId);
+      if (!s) {
+        s = appState.stamps[0];
+        uiState.activeStampId = s.id;
+      }
+      return s;
     }
 
-    // Indikator item terpilih (hanya di editor, tidak tercetak)
-    if (isSel) {
-      const bw = it.w || (it.curveRx ? it.curveRx * 2 : 12);
-      const bh = it.h || (it.curveRy ? it.curveRy * 2 : (it.fontSize || 6));
-      itemsSvg += `<g transform="${xform}" pointer-events="none">
-        <rect x="${(-bw / 2 - 1).toFixed(2)}" y="${(-bh / 2 - 1).toFixed(2)}" width="${(bw + 2).toFixed(2)}" height="${(bh + 2).toFixed(2)}" fill="none" stroke="#0284c7" stroke-width="0.35" stroke-dasharray="1.2,1" />
-      </g>`;
+    function isGasConfigured() {
+      return GAS_WEBAPP_URL && !GAS_WEBAPP_URL.includes('GANTI_DENGAN_DEPLOYMENT_ID_ANDA');
     }
-  });
 
-  inner += stamp.negative ? `<g clip-path="url(#${clipId})">${itemsSvg}</g>` : itemsSvg;
+    /*************************************************************************
+     * SINKRONISASI OTOMATIS 2 ARAH (SETIAP 4 DETIK, TANPA TOMBOL SINKRON)
+     *************************************************************************/
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncText');
+      dot.className = 'sync-dot ' + mode;
+      label.textContent = text;
+    }
 
-  // Garis panduan Area Stempel (tampil saat Lihat Area Stempel aktif & bukan print preview)
-  if (!isPrint && !printPreviewMode && state.config.showStampArea) {
-    const isAct = stamp.id === activeStampId;
-    const areaStroke = isAct ? '#ef4444' : '#94a3b8';
-    inner += `<g transform="translate(${area.x},${area.y}) rotate(${area.rotation})" pointer-events="none">
-      ${renderShapeGeometry(area.shapeType, area.w, area.h, area.cornerRadius, area.pentagonMode, 'horizontal', `fill="none" stroke="${areaStroke}" stroke-width="0.35" stroke-dasharray="1.5,1"`)}
-    </g>`;
-  }
+    function scheduleAutoPush() {
+      renderAll();
+      if (!isGasConfigured()) {
+        setSyncStatus('error', 'URL GAS Belum Diisi');
+        return;
+      }
+      uiState.hasLocalPendingChanges = true;
+      setSyncStatus('syncing', 'Menyimpan...');
+      clearTimeout(uiState.pushTimer);
+      uiState.pushTimer = setTimeout(pushToSpreadsheet, 600);
+    }
 
-  return { defs, content: inner, area };
-}
+    async function pushToSpreadsheet() {
+      if (!isGasConfigured() || uiState.isPushing) return;
+      uiState.isPushing = true;
+      setSyncStatus('syncing', 'Mengirim ke Sheet...');
 
-function buildFullPaperSVG(isPrint = false) {
-  const pw = state.config.paperW || 210;
-  const ph = state.config.paperH || 297;
+      try {
+        // Kirim dengan text/plain agar terhindar dari CORS preflight di Apps Script
+        const res = await fetch(GAS_WEBAPP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'push', data: appState })
+        });
+        const json = await res.json();
+        if (json && json.ok) {
+          uiState.lastRemoteHash = json.hash;
+          uiState.hasLocalPendingChanges = false;
+          setSyncStatus('online', 'Tersinkron Online');
+        } else {
+          setSyncStatus('error', 'Gagal Sinkron');
+        }
+      } catch (err) {
+        setSyncStatus('error', 'Koneksi Terputus');
+      } finally {
+        uiState.isPushing = false;
+      }
+    }
 
-  let allDefs = '';
-  let allStamps = '';
+    async function pullFromSpreadsheet() {
+      if (!isGasConfigured()) {
+        setSyncStatus('error', 'Isi URL GAS di Skrip');
+        return;
+      }
+      // Jangan timpa data lokal saat sedang mengetik / mengirim perubahan
+      if (uiState.isPushing || uiState.hasLocalPendingChanges) return;
 
-  state.stamps.forEach(st => {
-    const r = renderStampSVG(st, isPrint);
-    allDefs += r.defs;
-    allStamps += `<g transform="translate(${st.paperX},${st.paperY})" onclick="selectStamp('${st.id}')">${r.content}</g>`;
-  });
+      try {
+        const res = await fetch(GAS_WEBAPP_URL + '?action=pull&_t=' + Date.now(), {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        const json = await res.json();
+        if (!json || !json.ok) {
+          setSyncStatus('error', 'Error Sheet');
+          return;
+        }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}mm" height="${ph}mm" viewBox="0 0 ${pw} ${ph}" style="background:#ffffff; display:block;">
-    <defs>${allDefs}</defs>
-    ${allStamps}
-  </svg>`;
-}
+        const remoteData = json.data || {};
+        const serverIsEmpty = (!remoteData.stamps || remoteData.stamps.length === 0) && !remoteData.config;
 
-function buildSingleStampFocusSVG() {
-  const st = getActiveStamp();
-  if (!st) return '';
-  const r = renderStampSVG(st, false);
-  const pad = 12;
-  const vw = Math.max(40, r.area.w + pad * 2);
-  const vh = Math.max(40, r.area.h + pad * 2);
-  const vx = r.area.x - vw / 2;
-  const vy = r.area.y - vh / 2;
+        if (!uiState.initializedFromServer && serverIsEmpty) {
+          uiState.initializedFromServer = true;
+          // Inisialisasi spreadsheet pertama kali dengan stempel bawaan
+          getActiveStamp();
+          scheduleAutoPush();
+          return;
+        }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${vw}mm" height="${vh}mm" viewBox="${vx} ${vy} ${vw} ${vh}" style="background:#ffffff; display:block;">
-    <defs>${r.defs}</defs>
-    ${r.content}
-  </svg>`;
-}
+        uiState.initializedFromServer = true;
 
-/* =====================================================================
- * RENDER KANVAS & UI PANEL
- * ===================================================================== */
-function renderCanvas() {
-  const host = document.getElementById('svgHost');
-  const frame = document.getElementById('paperFrame');
-  const dimTag = document.getElementById('paperDimTag');
-  const stageInfo = document.getElementById('stageInfo');
+        if (json.hash !== uiState.lastRemoteHash) {
+          uiState.lastRemoteHash = json.hash;
+          if (remoteData.config) appState.config = Object.assign(appState.config, remoteData.config);
+          if (Array.isArray(remoteData.stamps) && remoteData.stamps.length > 0) {
+            appState.stamps = remoteData.stamps;
+          }
+          if (Array.isArray(remoteData.drafts)) appState.drafts = remoteData.drafts;
+          if (Array.isArray(remoteData.textFormats)) appState.textFormats = remoteData.textFormats;
 
-  const pw = state.config.paperW;
-  const ph = state.config.paperH;
-  const preset = state.config.paperPreset;
+          // Pastikan seleksi tetap valid
+          const active = getActiveStamp();
+          if (uiState.selectedShapeId && !active.shapes.some(x => x.id === uiState.selectedShapeId)) {
+            uiState.selectedShapeId = active.shapes[0] ? active.shapes[0].id : null;
+          }
+          if (uiState.selectedTextId && !active.texts.some(x => x.id === uiState.selectedTextId)) {
+            uiState.selectedTextId = active.texts[0] ? active.texts[0].id : null;
+          }
+          if (uiState.selectedImageId && !active.images.some(x => x.id === uiState.selectedImageId)) {
+            uiState.selectedImageId = active.images[0] ? active.images[0].id : null;
+          }
 
-  if (viewMode === 'paper' || printPreviewMode) {
-    host.innerHTML = buildFullPaperSVG(false);
-    dimTag.textContent = `${preset} — ${pw} × ${ph} mm` + (printPreviewMode ? ' (Pratinjau Hasil Cetak)' : '');
-    stageInfo.textContent = `Kertas: ${preset} (${pw} × ${ph} mm) • ${state.stamps.length} stempel`;
-  } else {
-    const st = getActiveStamp();
-    host.innerHTML = buildSingleStampFocusSVG();
-    const area = st ? getStampAreaSpec(st) : { w: 0, h: 0 };
-    dimTag.textContent = `Area Stempel: ${st ? st.name : '-'} (${round2(area.w)} × ${round2(area.h)} mm)`;
-    stageInfo.textContent = `Fokus Area Stempel • Kertas: ${preset} (${pw}×${ph} mm)`;
-  }
+          renderAll();
+        }
+        setSyncStatus('online', 'Online (4 dtk)');
+      } catch (err) {
+        setSyncStatus('error', 'Offline / Gagal Tarik');
+      }
+    }
 
-  applyZoomTransform();
-}
+    /*************************************************************************
+     * GEOMETRI BENTUK, GARIS TERLUAR & TEKS MELINGKAR/OVAL
+     *************************************************************************/
+    function buildPentagonPath(w, h) {
+      const rx = w / 2, ry = h / 2;
+      const pts = [];
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        pts.push({ x: rx * Math.cos(a), y: ry * Math.sin(a) });
+      }
+      return `M ${pts[0].x.toFixed(3)} ${pts[0].y.toFixed(3)} ` +
+        pts.slice(1).map(p => `L ${p.x.toFixed(3)} ${p.y.toFixed(3)}`).join(' ') + ' Z';
+    }
 
-function applyZoomTransform() {
-  const frame = document.getElementById('paperFrame');
-  const vp = document.getElementById('stageViewport');
-  const svg = frame.querySelector('svg');
-  if (!svg) return;
+    // Segi lima dengan semua sudut berbentuk kubah
+    function buildDomePentagonPath(w, h) {
+      const rx = w / 2, ry = h / 2;
+      const verts = [];
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        verts.push({ x: rx * Math.cos(a), y: ry * Math.sin(a) });
+      }
+      let d = '';
+      const ratio = 0.28;
+      for (let i = 0; i < 5; i++) {
+        const prev = verts[(i + 4) % 5];
+        const curr = verts[i];
+        const next = verts[(i + 1) % 5];
 
-  // Hitung skala dasar agar muat di viewport
-  const svgW = svg.getBoundingClientRect().width / (zoomLevel || 1) || 400;
-  const svgH = svg.getBoundingClientRect().height / (zoomLevel || 1) || 500;
-  frame.style.transform = `scale(${zoomLevel})`;
-  document.getElementById('valZoom').textContent = Math.round(zoomLevel * 100) + '%';
-}
+        const ax = curr.x + (prev.x - curr.x) * ratio;
+        const ay = curr.y + (prev.y - curr.y) * ratio;
+        const bx = curr.x + (next.x - curr.x) * ratio;
+        const by = curr.y + (next.y - curr.y) * ratio;
 
-function adjZoom(delta) {
-  zoomLevel = round2(Math.max(0.25, Math.min(3.5, zoomLevel + delta)));
-  applyZoomTransform();
-}
+        const chord = Math.hypot(bx - ax, by - ay);
+        const domeR = (chord * 0.56).toFixed(3);
 
-function resetZoom() {
-  const vp = document.getElementById('stageViewport');
-  if (viewMode === 'stamp' && !printPreviewMode) {
-    zoomLevel = window.innerWidth <= 900 ? 1.15 : 1.65;
-  } else {
-    const availW = Math.max(240, vp.clientWidth - 48);
-    const availH = Math.max(200, vp.clientHeight - 52);
-    const paperPxW = state.config.paperW * 3.7795;
-    const paperPxH = state.config.paperH * 3.7795;
-    zoomLevel = round2(Math.min(availW / paperPxW, availH / paperPxH, 1.2));
-  }
-  applyZoomTransform();
-}
+        if (i === 0) d += `M ${ax.toFixed(3)} ${ay.toFixed(3)} `;
+        else d += `L ${ax.toFixed(3)} ${ay.toFixed(3)} `;
+        d += `A ${domeR} ${domeR} 0 0 1 ${bx.toFixed(3)} ${by.toFixed(3)} `;
+      }
+      return d + 'Z';
+    }
 
-function renderAll() {
-  const st = getActiveStamp();
-  const it = getSelectedItem();
+    function buildStarPath(w, h) {
+      const rxOuter = w / 2, ryOuter = h / 2;
+      const rxInner = w * 0.2, ryInner = h * 0.2;
+      let d = '';
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const rx = i % 2 === 0 ? rxOuter : rxInner;
+        const ry = i % 2 === 0 ? ryOuter : ryInner;
+        const px = rx * Math.cos(a);
+        const py = ry * Math.sin(a);
+        d += (i === 0 ? 'M ' : 'L ') + `${px.toFixed(3)} ${py.toFixed(3)} `;
+      }
+      return d + 'Z';
+    }
 
-  // Topbar toggles
-  document.getElementById('btnToggleArea').classList.toggle('active', !!state.config.showStampArea);
+    function renderShapeElement(sh, expandMm = 0, forceFill = null, forceStroke = null, extraAttrs = '') {
+      const w = Math.max(1, sh.w + expandMm * 2);
+      const h = Math.max(1, sh.h + expandMm * 2);
+      const fill = forceFill !== null ? forceFill : (sh.filled ? 'currentColor' : 'none');
+      const stroke = forceStroke !== null ? forceStroke : (sh.filled ? 'none' : 'currentColor');
+      const sw = forceStroke === 'none' ? 0 : (sh.strokeWidth || 0.6);
+      const tr = `translate(${(sh.x || 0).toFixed(2)}, ${(sh.y || 0).toFixed(2)}) rotate(${sh.rotation || 0})`;
 
-  // --- TAB 1: HALAMAN ---
-  ['A4', 'F4', 'CUSTOM'].forEach(p => {
-    document.getElementById('paper-' + p).classList.toggle('active', state.config.paperPreset === p);
-  });
-  document.getElementById('customPaperRow').style.display = state.config.paperPreset === 'CUSTOM' ? 'grid' : 'none';
-  document.getElementById('inPaperW').value = state.config.paperW;
-  document.getElementById('inPaperH').value = state.config.paperH;
+      if (sh.type === 'circle') {
+        const r = w / 2;
+        return `<circle cx="0" cy="0" r="${r.toFixed(3)}" transform="${tr}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${extraAttrs}/>`;
+      }
+      if (sh.type === 'oval') {
+        return `<ellipse cx="0" cy="0" rx="${(w/2).toFixed(3)}" ry="${(h/2).toFixed(3)}" transform="${tr}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${extraAttrs}/>`;
+      }
+      if (sh.type === 'rect') {
+        const rx = Math.max(0, (sh.rx || 0) + expandMm);
+        return `<rect x="${(-w/2).toFixed(3)}" y="${(-h/2).toFixed(3)}" width="${w.toFixed(3)}" height="${h.toFixed(3)}" rx="${rx.toFixed(3)}" ry="${rx.toFixed(3)}" transform="${tr}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${extraAttrs}/>`;
+      }
+      if (sh.type === 'pentagon') {
+        return `<path d="${buildPentagonPath(w, h)}" transform="${tr}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="miter" ${extraAttrs}/>`;
+      }
+      if (sh.type === 'pentagon_dome') {
+        return `<path d="${buildDomePentagonPath(w, h)}" transform="${tr}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" ${extraAttrs}/>`;
+      }
+      if (sh.type === 'star') {
+        return `<path d="${buildStarPath(w, h)}" transform="${tr}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="miter" ${extraAttrs}/>`;
+      }
+      if (sh.type === 'line') {
+        const len = Math.max(1, sh.w);
+        const x1 = sh.orientation === 'vertical' ? 0 : -len / 2;
+        const y1 = sh.orientation === 'vertical' ? -len / 2 : 0;
+        const x2 = sh.orientation === 'vertical' ? 0 : len / 2;
+        const y2 = sh.orientation === 'vertical' ? len / 2 : 0;
+        return `<line x1="${x1.toFixed(3)}" y1="${y1.toFixed(3)}" x2="${x2.toFixed(3)}" y2="${y2.toFixed(3)}" transform="${tr}" stroke="${stroke === 'none' ? 'currentColor' : stroke}" stroke-width="${sw}" stroke-linecap="butt" ${extraAttrs}/>`;
+      }
+      return '';
+    }
 
-  // Daftar Stempel
-  const stampListEl = document.getElementById('stampList');
-  stampListEl.innerHTML = state.stamps.map(s => `
-    <div class="list-item ${s.id === activeStampId ? 'selected' : ''}" onclick="selectStamp('${s.id}')">
-      <span class="list-item-name">● ${escapeXml(s.name)} ${s.negative ? '(Negatif)' : ''}</span>
-      <div style="display:flex; gap:4px;">
-        <button class="btn xs" onclick="duplicateStamp('${s.id}', event)" title="Duplikat">⧉</button>
-        <button class="btn xs danger" onclick="deleteStamp('${s.id}', event)" title="Hapus">✕</button>
-      </div>
-    </div>
-  `).join('');
+    // Menentukan bentuk garis terluar otomatis untuk menyesuaikan bentuk area stempel
+    function getOutermostContour(stamp) {
+      const closedShapes = (stamp.shapes || []).filter(s => s.type !== 'line');
+      const margin = Number(stamp.outerMargin || 0);
 
-  if (st) {
-    const nameIn = document.getElementById('inStampName');
-    if (document.activeElement !== nameIn) nameIn.value = st.name;
-    document.getElementById('valStampPaperPos').textContent = `${st.paperX}, ${st.paperY}`;
-    document.getElementById('btnStampPos').classList.toggle('active', !st.negative);
-    document.getElementById('btnStampNeg').classList.toggle('active', !!st.negative);
+      if (closedShapes.length > 0) {
+        let best = closedShapes[0];
+        let bestScore = (best.w || 1) * (best.type === 'circle' ? best.w : (best.h || 1));
+        for (const s of closedShapes) {
+          const hVal = s.type === 'circle' ? s.w : s.h;
+          const score = (s.w + s.strokeWidth) * (hVal + s.strokeWidth);
+          if (score > bestScore) {
+            best = s;
+            bestScore = score;
+          }
+        }
+        const halfStroke = (best.strokeWidth || 0) / 2;
+        const expand = margin + halfStroke;
+        const effW = best.w + expand * 2;
+        const effH = (best.type === 'circle' ? best.w : best.h) + expand * 2;
+        // Hitung bounding box setelah rotasi
+        const rad = ((best.rotation || 0) * Math.PI) / 180;
+        const cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+        const boxW = effW * cos + effH * sin;
+        const boxH = effW * sin + effH * cos;
+        return {
+          shape: best,
+          expand: expand,
+          minX: (best.x || 0) - boxW / 2,
+          minY: (best.y || 0) - boxH / 2,
+          width: boxW,
+          height: boxH
+        };
+      }
 
-    document.getElementById('btnAreaAuto').classList.toggle('active', !st.customAreaEnabled);
-    document.getElementById('btnAreaCustom').classList.toggle('active', !!st.customAreaEnabled);
-    document.getElementById('valAreaPadding').textContent = (st.areaPadding ?? 2).toFixed(1) + ' mm';
-    document.getElementById('customAreaControls').style.display = st.customAreaEnabled ? 'block' : 'none';
-    document.getElementById('valAreaW').textContent = (st.customAreaW || 44) + ' mm';
-    document.getElementById('valAreaH').textContent = (st.customAreaH || 44) + ' mm';
-  }
+      // Fallback jika belum ada bentuk tertutup
+      const fallback = {
+        type: 'rect', x: 0, y: 0, w: 40, h: 20, rx: 2, rotation: 0, strokeWidth: 0
+      };
+      return {
+        shape: fallback,
+        expand: margin,
+        minX: -(20 + margin),
+        minY: -(10 + margin),
+        width: 40 + margin * 2,
+        height: 20 + margin * 2
+      };
+    }
 
-  // Daftar Draft
-  const draftEl = document.getElementById('draftList');
-  draftEl.innerHTML = state.drafts.length === 0
-    ? '<div class="empty-hint">Belum ada draft tersimpan</div>'
-    : state.drafts.map(d => `
-      <div class="list-item">
-        <span class="list-item-name">📄 ${escapeXml(d.name)}</span>
-        <div style="display:flex; gap:4px;">
-          <button class="btn xs primary" onclick="useDraftAsNewStamp('${d.id}')">Gunakan</button>
-          <button class="btn xs danger" onclick="deleteDraft('${d.id}', event)">✕</button>
-        </div>
-      </div>
-    `).join('');
+    function escapeXml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
-  // --- TAB 2: BENTUK ---
-  const shapes = st ? st.items.filter(x => x.type === 'shape') : [];
-  document.getElementById('shapeList').innerHTML = shapes.length === 0
-    ? '<div class="empty-hint">Belum ada bentuk</div>'
-    : shapes.map(s => `
-      <div class="list-item ${s.id === selectedItemId ? 'selected' : ''}" onclick="selectItem('${s.id}')">
-        <span class="list-item-name">${escapeXml(s.name)}</span>
-        <button class="btn xs danger" onclick="deleteItem('${s.id}', event)">✕</button>
-      </div>
-    `).join('');
+    // Mengukur lebar karakter dalam satuan mm untuk penempatan presisi di lengkungan lingkaran/oval
+    function measureCharMm(ch, txt) {
+      const fontWeight = txt.bold ? '700' : '400';
+      const fontStyle = txt.italic ? 'italic' : 'normal';
+      const pxSize = (txt.size || 3.5) * MM_TO_PX;
+      measureCtx.font = `${fontStyle} ${fontWeight} ${pxSize}px ${txt.font || 'Arial'}`;
+      return measureCtx.measureText(ch).width / MM_TO_PX;
+    }
 
-  const shapeEd = document.getElementById('shapeEditor');
-  if (it && it.type === 'shape') {
-    shapeEd.style.display = 'block';
-    const shName = document.getElementById('inShapeName');
-    if (document.activeElement !== shName) shName.value = it.name || '';
+    function renderTextElement(txt, inkColor) {
+      const content = String(txt.content || '');
+      if (!content) return '';
 
-    const isSquareLike = it.shapeType === 'circle' || it.shapeType === 'star';
-    const isLine = it.shapeType === 'line';
-    document.getElementById('lblShapeW').textContent = isLine ? 'Panjang Garis' : (isSquareLike ? 'Diameter / Ukuran' : 'Lebar');
-    document.getElementById('valShapeW').textContent = Number(it.w).toFixed(1) + ' mm';
-    document.getElementById('rowShapeH').style.display = (isSquareLike || isLine) ? 'none' : 'flex';
-    document.getElementById('valShapeH').textContent = Number(it.h).toFixed(1) + ' mm';
+      const weight = txt.bold ? '700' : '400';
+      const style = txt.italic ? 'italic' : 'normal';
+      const deco = txt.underline ? 'underline' : 'none';
+      const size = Number(txt.size || 3.5);
+      const spacing = Number(txt.letterSpacing || 0);
+      const scaleY = Number(txt.scaleY || 1);
+      const tx = Number(txt.x || 0);
+      const ty = Number(txt.y || 0);
+      const rot = Number(txt.rotation || 0);
+      const twist = Number(txt.twist || 0);
+      const fontFam = escapeXml(txt.font || 'Arimo, Arial, sans-serif');
 
-    document.getElementById('rowCornerRadius').style.display = it.shapeType === 'rect' ? 'flex' : 'none';
-    document.getElementById('valCornerRadius').textContent = Number(it.cornerRadius || 0).toFixed(1) + ' mm';
+      // 1. Tulisan Mendatar
+      if (txt.mode === 'straight') {
+        const lines = content.split('\n');
+        const lh = size * Number(txt.lineHeight || 1.2);
+        const anchor = txt.align === 'left' ? 'start' : (txt.align === 'right' ? 'end' : 'middle');
+        const startY = -((lines.length - 1) * lh) / 2;
 
-    document.getElementById('rowPentagonMode').style.display = it.shapeType === 'pentagon' ? 'flex' : 'none';
-    document.getElementById('btnPentNormal').classList.toggle('active', it.pentagonMode !== 'dome');
-    document.getElementById('btnPentDome').classList.toggle('active', it.pentagonMode === 'dome');
+        const tspans = lines.map((line, idx) => {
+          const yPos = (startY + idx * lh).toFixed(3);
+          return `<tspan x="0" y="${yPos}">${escapeXml(line || ' ')}</tspan>`;
+        }).join('');
 
-    document.getElementById('rowLineOrient').style.display = isLine ? 'flex' : 'none';
-    document.getElementById('btnLineH').classList.toggle('active', it.lineOrient !== 'vertical');
-    document.getElementById('btnLineV').classList.toggle('active', it.lineOrient === 'vertical');
+        return `<g transform="translate(${tx.toFixed(2)}, ${ty.toFixed(2)}) rotate(${rot + twist}) scale(1, ${scaleY.toFixed(3)})">
+          <text fill="${inkColor}" font-family="${fontFam}" font-size="${size.toFixed(2)}" font-weight="${weight}" font-style="${style}" text-decoration="${deco}" letter-spacing="${spacing.toFixed(2)}" text-anchor="${anchor}" dominant-baseline="central">${tspans}</text>
+        </g>`;
+      }
 
-    document.getElementById('valShapePos').textContent = `${it.x}, ${it.y}`;
-    document.getElementById('valShapeRot').textContent = `${it.rotation || 0}°`;
-    document.getElementById('valShapeStroke').textContent = Number(it.strokeWidth || 0).toFixed(1) + ' mm';
+      // 2. Tulisan Melingkar / Oval (Atas & Bawah) dengan distribusi panjang busur akurat
+      const isTop = txt.mode === 'circle_top' || txt.mode === 'oval_top';
+      const isOval = txt.mode === 'oval_top' || txt.mode === 'oval_bottom';
+      const rx = Math.max(2, Number(txt.curveRx || 15));
+      const ry = isOval ? Math.max(2, Number(txt.curveRy || 10)) : rx;
 
-    document.getElementById('rowShapeFill').style.display = isLine ? 'none' : 'flex';
-    document.getElementById('btnFillNone').classList.toggle('active', (it.fillMode || 'none') === 'none');
-    document.getElementById('btnFillBlack').classList.toggle('active', it.fillMode === 'black');
-    document.getElementById('btnFillWhite').classList.toggle('active', it.fillMode === 'white');
-  } else {
-    shapeEd.style.display = 'none';
-  }
+      const flatText = content.replace(/\n+/g, ' ');
+      const chars = Array.from(flatText);
+      const widths = chars.map(ch => measureCharMm(ch, txt));
+      const totalLen = widths.reduce((sum, w) => sum + w, 0) + Math.max(0, chars.length - 1) * spacing;
 
-  // --- TAB 3: TULISAN ---
-  const texts = st ? st.items.filter(x => x.type === 'text') : [];
-  document.getElementById('textList').innerHTML = texts.length === 0
-    ? '<div class="empty-hint">Belum ada tulisan</div>'
-    : texts.map(t => `
-      <div class="list-item ${t.id === selectedItemId ? 'selected' : ''}" onclick="selectItem('${t.id}')">
-        <span class="list-item-name">T: ${escapeXml((t.text || '(kosong)').replace(/\n/g, ' '))}</span>
-        <button class="btn xs danger" onclick="deleteItem('${t.id}', event)">✕</button>
-      </div>
-    `).join('');
+      // Tabel lookup panjang busur elips
+      const STEPS = 720;
+      const startAngle = isTop ? -Math.PI / 2 : Math.PI / 2;
+      const dir = isTop ? 1 : -1; // Atas: searah jarum jam; Bawah: berlawanan agar terbaca kiri-ke-kanan
 
-  const textEd = document.getElementById('textEditor');
-  if (it && it.type === 'text') {
-    textEd.style.display = 'block';
-    const ta = document.getElementById('inTextContent');
-    if (document.activeElement !== ta) ta.value = it.text || '';
+      function pointAtArcOffset(offsetMm) {
+        // Integrasi cepat dari sudut tengah (startAngle + twist) sejauh offsetMm
+        const twistRad = (twist * Math.PI) / 180;
+        let t = startAngle + twistRad;
+        if (Math.abs(offsetMm) < 0.0001) return t;
+        const sign = offsetMm >= 0 ? 1 : -1;
+        let remain = Math.abs(offsetMm);
+        const dt = 0.005 * sign * dir;
+        let guard = 0;
+        while (remain > 0 && guard < 2000) {
+          const dx = -rx * Math.sin(t);
+          const dy = ry * Math.cos(t);
+          const ds = Math.hypot(dx, dy) * Math.abs(dt);
+          if (ds >= remain) {
+            t += dt * (remain / ds);
+            remain = 0;
+          } else {
+            t += dt;
+            remain -= ds;
+          }
+          guard++;
+        }
+        return t;
+      }
 
-    ['flat', 'circle_top', 'circle_bottom', 'oval_top', 'oval_bottom'].forEach(m => {
-      document.getElementById('tmode-' + m).classList.toggle('active', it.mode === m);
+      let cursorStart = -totalLen / 2;
+      if (txt.align === 'left') cursorStart = -totalLen * 0.9;
+      if (txt.align === 'right') cursorStart = -totalLen * 0.1;
+
+      let cursor = cursorStart;
+      let glyphs = '';
+
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+        const cw = widths[i];
+        const centerOffset = cursor + cw / 2;
+        cursor += cw + spacing;
+
+        const t = pointAtArcOffset(centerOffset);
+        const px = rx * Math.cos(t);
+        const py = ry * Math.sin(t);
+
+        // Sudut tangen kurva
+        const dx = (isTop ? -rx * Math.sin(t) : rx * Math.sin(t));
+        const dy = (isTop ? ry * Math.cos(t) : -ry * Math.cos(t));
+        const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+
+        glyphs += `<text x="0" y="0" fill="${inkColor}" font-family="${fontFam}" font-size="${size.toFixed(2)}" font-weight="${weight}" font-style="${style}" text-decoration="${deco}" text-anchor="middle" dominant-baseline="central" transform="translate(${px.toFixed(3)}, ${py.toFixed(3)}) rotate(${deg.toFixed(2)}) scale(1, ${scaleY.toFixed(3)})">${escapeXml(ch)}</text>`;
+      }
+
+      return `<g transform="translate(${tx.toFixed(2)}, ${ty.toFixed(2)}) rotate(${rot})">${glyphs}</g>`;
+    }
+
+    function renderStampGroup(stamp, idx, isForPrint = false) {
+      const contour = getOutermostContour(stamp);
+      const isNeg = Boolean(stamp.negative);
+      const inkColor = isNeg ? '#ffffff' : '#000000';
+      const clipId = `clip_${stamp.id}_${idx}_${isForPrint ? 'p' : 's'}`;
+
+      const contourEl = renderShapeElement(contour.shape, contour.expand, '#000000', 'none');
+      const bgFill = isNeg ? renderShapeElement(contour.shape, contour.expand, '#000000', 'none') : '';
+      const guideOutline = !isForPrint
+        ? renderShapeElement(contour.shape, contour.expand, 'none', '#3b82f6', 'stroke-width="0.25" stroke-dasharray="1.2,1.2" class="no-print"')
+        : '';
+
+      const shapesSvg = (stamp.shapes || []).map(sh => renderShapeElement(sh)).join('');
+      const textsSvg = (stamp.texts || []).map(t => renderTextElement(t, inkColor)).join('');
+      const imagesSvg = (stamp.images || []).map(img => {
+        const w = Number(img.w || 15);
+        const h = w * Number(img.aspect || 1);
+        const tr = `translate(${(img.x || 0).toFixed(2)}, ${(img.y || 0).toFixed(2)}) rotate(${img.rotation || 0})`;
+        // Jika stempel negatif, balikkan warna gambar agar sinkron dengan latar hitam
+        const filterAttr = isNeg ? 'filter="url(#invertFilter)"' : '';
+        return `<image href="${img.processedSrc || img.rawSrc}" x="${(-w/2).toFixed(3)}" y="${(-h/2).toFixed(3)}" width="${w.toFixed(3)}" height="${h.toFixed(3)}" preserveAspectRatio="xMidYMid meet" transform="${tr}" ${filterAttr}/>`;
+      }).join('');
+
+      return `
+        <defs>
+          <clipPath id="${clipId}">${contourEl}</clipPath>
+        </defs>
+        <g clip-path="url(#${clipId})">
+          ${bgFill}
+          <g style="color:${inkColor};">
+            ${imagesSvg}
+            ${shapesSvg}
+            ${textsSvg}
+          </g>
+        </g>
+        ${guideOutline}
+      `;
+    }
+
+    function buildSvgDocument(mode, isForPrint = false) {
+      const cfg = appState.config;
+      const filterDef = `<defs><filter id="invertFilter"><feColorMatrix type="matrix" values="-1 0 0 0 1  0 -1 0 0 1  0 0 -1 0 1  0 0 0 1 0"/></filter></defs>`;
+
+      if (mode === 'area') {
+        const active = getActiveStamp();
+        const contour = getOutermostContour(active);
+        const pad = isForPrint ? 0.5 : 3;
+        const vbX = contour.minX - pad;
+        const vbY = contour.minY - pad;
+        const vbW = contour.width + pad * 2;
+        const vbH = contour.height + pad * 2;
+
+        const wAttr = isForPrint ? `${vbW.toFixed(2)}mm` : `${(vbW * MM_TO_PX * uiState.zoom).toFixed(1)}px`;
+        const hAttr = isForPrint ? `${vbH.toFixed(2)}mm` : `${(vbH * MM_TO_PX * uiState.zoom).toFixed(1)}px`;
+
+        return {
+          widthMm: vbW,
+          heightMm: vbH,
+          svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${wAttr}" height="${hAttr}" viewBox="${vbX.toFixed(2)} ${vbY.toFixed(2)} ${vbW.toFixed(2)} ${vbH.toFixed(2)}">
+            ${filterDef}
+            ${renderStampGroup(active, 0, isForPrint)}
+          </svg>`
+        };
+      }
+
+      // Mode Ukuran Kertas: menampilkan semua stempel pada kertas A4 / F4 / Custom
+      const pw = Number(cfg.paperW || 210);
+      const ph = Number(cfg.paperH || 297);
+      const scalePaper = isForPrint ? 1 : (uiState.zoom * 0.55);
+      const wAttr = isForPrint ? `${pw}mm` : `${(pw * MM_TO_PX * scalePaper).toFixed(1)}px`;
+      const hAttr = isForPrint ? `${ph}mm` : `${(ph * MM_TO_PX * scalePaper).toFixed(1)}px`;
+
+      const stampsMarkup = appState.stamps.map((stp, i) => {
+        const c = getOutermostContour(stp);
+        const cx = Number(stp.paperX || 20) - c.minX;
+        const cy = Number(stp.paperY || 20) - c.minY;
+        const isActive = stp.id === uiState.activeStampId && !isForPrint;
+        const activeBox = isActive
+          ? `<rect x="${(c.minX - 1).toFixed(2)}" y="${(c.minY - 1).toFixed(2)}" width="${(c.width + 2).toFixed(2)}" height="${(c.height + 2).toFixed(2)}" fill="none" stroke="#2563eb" stroke-width="0.4" stroke-dasharray="2,1" class="no-print"/>`
+          : '';
+        return `<g transform="translate(${cx.toFixed(2)}, ${cy.toFixed(2)})" style="cursor:pointer;" onclick="selectStamp('${stp.id}')">
+          ${renderStampGroup(stp, i, isForPrint)}
+          ${activeBox}
+        </g>`;
+      }).join('');
+
+      return {
+        widthMm: pw,
+        heightMm: ph,
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${wAttr}" height="${hAttr}" viewBox="0 0 ${pw} ${ph}">
+          ${filterDef}
+          <rect x="0" y="0" width="${pw}" height="${ph}" fill="#ffffff"/>
+          ${stampsMarkup}
+        </svg>`
+      };
+    }
+
+    /*************************************************************************
+     * PEMROSESAN GAMBAR (HAPUS LATAR, UBAH HITAM, POSITIF/NEGATIF)
+     *************************************************************************/
+    function processImagePixels(rawSrc, opts, callback) {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 450;
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          const ratio = Math.min(maxSide / w, maxSide / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        const thresh = Number(opts.threshold || 170);
+
+        // Deteksi warna latar dari sudut kiri atas gambar
+        const bgR = d[0], bgG = d[1], bgB = d[2], bgA = d[3];
+
+        for (let i = 0; i < d.length; i += 4) {
+          let r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+          if (a < 15) continue;
+
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const distBg = Math.hypot(r - bgR, g - bgG, b - bgB);
+
+          if (opts.removeBg) {
+            if ((bgA > 200 && distBg < 45) || lum > thresh + 30) {
+              d[i + 3] = 0;
+              continue;
+            }
+          }
+
+          if (opts.toBlack) {
+            if (lum < thresh) {
+              r = 0; g = 0; b = 0;
+            } else if (opts.removeBg) {
+              d[i + 3] = 0;
+              continue;
+            } else {
+              r = 255; g = 255; b = 255;
+            }
+          }
+
+          if (opts.negative) {
+            r = 255 - r;
+            g = 255 - g;
+            b = 255 - b;
+          }
+
+          d[i] = r; d[i + 1] = g; d[i + 2] = b;
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+        callback(c.toDataURL('image/png'), h / w);
+      };
+      img.src = rawSrc;
+    }
+
+    function handleImageUpload(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const rawOriginal = e.target.result;
+        // Perkecil dulu gambar mentah agar ringan di Spreadsheet
+        const tmpImg = new Image();
+        tmpImg.onload = () => {
+          const maxRaw = 360;
+          let w = tmpImg.width, h = tmpImg.height;
+          if (w > maxRaw || h > maxRaw) {
+            const sc = Math.min(maxRaw / w, maxRaw / h);
+            w = Math.round(w * sc); h = Math.round(h * sc);
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(tmpImg, 0, 0, w, h);
+          const compactRaw = c.toDataURL('image/png');
+
+          const newImg = {
+            id: uid('img'),
+            name: file.name.slice(0, 22),
+            rawSrc: compactRaw,
+            processedSrc: compactRaw,
+            aspect: h / w,
+            w: 16,
+            x: 0,
+            y: 0,
+            rotation: 0,
+            removeBg: true,
+            toBlack: true,
+            negative: false,
+            threshold: 175
+          };
+
+          processImagePixels(compactRaw, newImg, (processed, asp) => {
+            newImg.processedSrc = processed;
+            newImg.aspect = asp;
+            const stp = getActiveStamp();
+            stp.images.push(newImg);
+            uiState.selectedImageId = newImg.id;
+            scheduleAutoPush();
+          });
+        };
+        tmpImg.src = rawOriginal;
+      };
+      reader.readAsDataURL(file);
+      ev.target.value = '';
+    }
+
+    function reprocessSelectedImage() {
+      const img = getSelectedImage();
+      if (!img) return;
+      processImagePixels(img.rawSrc, img, (processed, asp) => {
+        img.processedSrc = processed;
+        img.aspect = asp;
+        scheduleAutoPush();
+      });
+    }
+
+    /*************************************************************************
+     * AKSI TAB 1: SETTING, GRUP, DRAFT & CETAK
+     *************************************************************************/
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btnEl.classList.add('active');
+      document.getElementById('tab-' + tabName).classList.add('active');
+    }
+
+    function setViewMode(mode) {
+      appState.config.viewMode = mode;
+      scheduleAutoPush();
+    }
+
+    function changeZoom(delta) {
+      uiState.zoom = Math.max(0.4, Math.min(4, +(uiState.zoom + delta).toFixed(2)));
+      renderCanvas();
+    }
+
+    function setPaperPreset(preset) {
+      appState.config.paperPreset = preset;
+      if (preset === 'A4') { appState.config.paperW = 210; appState.config.paperH = 297; }
+      if (preset === 'F4') { appState.config.paperW = 215; appState.config.paperH = 330; }
+      scheduleAutoPush();
+    }
+
+    function updateCustomPaper() {
+      appState.config.paperPreset = 'Custom';
+      appState.config.paperW = Math.max(20, Number(document.getElementById('inputPaperW').value) || 210);
+      appState.config.paperH = Math.max(20, Number(document.getElementById('inputPaperH').value) || 297);
+      scheduleAutoPush();
+    }
+
+    function selectStamp(id) {
+      uiState.activeStampId = id;
+      const stp = getActiveStamp();
+      uiState.selectedShapeId = stp.shapes[0] ? stp.shapes[0].id : null;
+      uiState.selectedTextId = stp.texts[0] ? stp.texts[0].id : null;
+      uiState.selectedImageId = stp.images[0] ? stp.images[0].id : null;
+      renderAll();
+    }
+
+    function addNewStamp() {
+      const idx = appState.stamps.length + 1;
+      const s = createDefaultStamp('Stempel ' + idx);
+      s.paperX = 20 + ((idx - 1) % 3) * 55;
+      s.paperY = 20 + Math.floor((idx - 1) / 3) * 55;
+      appState.stamps.push(s);
+      selectStamp(s.id);
+      scheduleAutoPush();
+    }
+
+    function deleteStamp(id, ev) {
+      ev.stopPropagation();
+      if (appState.stamps.length <= 1) {
+        alert('Minimal harus ada 1 stempel aktif.');
+        return;
+      }
+      appState.stamps = appState.stamps.filter(s => s.id !== id);
+      selectStamp(appState.stamps[0].id);
+      scheduleAutoPush();
+    }
+
+    function renameActiveStamp(val) {
+      getActiveStamp().name = val;
+      scheduleAutoPush();
+    }
+
+    function setStampNegative(val) {
+      getActiveStamp().negative = val;
+      scheduleAutoPush();
+    }
+
+    function groupMove(dir) {
+      const stp = getActiveStamp();
+      const step = 0.8;
+      if (dir === 'center') {
+        const c = getOutermostContour(stp);
+        const cx = c.minX + c.width / 2;
+        const cy = c.minY + c.height / 2;
+        [...stp.shapes, ...stp.texts, ...stp.images].forEach(it => {
+          it.x = +((it.x || 0) - cx).toFixed(2);
+          it.y = +((it.y || 0) - cy).toFixed(2);
+        });
+      } else {
+        const dx = dir === 'left' ? -step : (dir === 'right' ? step : 0);
+        const dy = dir === 'up' ? -step : (dir === 'down' ? step : 0);
+        [...stp.shapes, ...stp.texts, ...stp.images].forEach(it => {
+          it.x = +((it.x || 0) + dx).toFixed(2);
+          it.y = +((it.y || 0) + dy).toFixed(2);
+        });
+      }
+      scheduleAutoPush();
+    }
+
+    function groupScale(factor) {
+      const stp = getActiveStamp();
+      stp.shapes.forEach(s => {
+        s.x = +((s.x || 0) * factor).toFixed(2);
+        s.y = +((s.y || 0) * factor).toFixed(2);
+        s.w = Math.max(1, +(s.w * factor).toFixed(2));
+        s.h = Math.max(1, +(s.h * factor).toFixed(2));
+        if (s.rx) s.rx = +(s.rx * factor).toFixed(2);
+      });
+      stp.texts.forEach(t => {
+        t.x = +((t.x || 0) * factor).toFixed(2);
+        t.y = +((t.y || 0) * factor).toFixed(2);
+        t.size = Math.max(0.8, +(t.size * factor).toFixed(2));
+        t.curveRx = Math.max(2, +(t.curveRx * factor).toFixed(2));
+        t.curveRy = Math.max(2, +(t.curveRy * factor).toFixed(2));
+        t.letterSpacing = +(t.letterSpacing * factor).toFixed(2);
+      });
+      stp.images.forEach(img => {
+        img.x = +((img.x || 0) * factor).toFixed(2);
+        img.y = +((img.y || 0) * factor).toFixed(2);
+        img.w = Math.max(2, +(img.w * factor).toFixed(2));
+      });
+      scheduleAutoPush();
+    }
+
+    function saveCurrentAsDraft() {
+      const input = document.getElementById('inputDraftName');
+      const stp = getActiveStamp();
+      const name = (input.value || '').trim() || ('Draft ' + stp.name);
+      const clone = JSON.parse(JSON.stringify(stp));
+      clone.id = uid('drf');
+      clone.name = name;
+      appState.drafts.push(clone);
+      input.value = '';
+      scheduleAutoPush();
+    }
+
+    function useDraftAsNewStamp(draftId) {
+      const drf = appState.drafts.find(d => d.id === draftId);
+      if (!drf) return;
+      const newStp = JSON.parse(JSON.stringify(drf));
+      newStp.id = uid('stp');
+      newStp.name = drf.name + ' (' + (appState.stamps.length + 1) + ')';
+      // Buat ID unik baru untuk semua item di dalamnya
+      newStp.shapes.forEach(s => s.id = uid('shp'));
+      newStp.texts.forEach(t => t.id = uid('txt'));
+      newStp.images.forEach(i => i.id = uid('img'));
+      newStp.paperX = 20 + (appState.stamps.length % 3) * 55;
+      newStp.paperY = 20 + Math.floor(appState.stamps.length / 3) * 55;
+
+      appState.stamps.push(newStp);
+      selectStamp(newStp.id);
+      scheduleAutoPush();
+    }
+
+    function deleteDraft(draftId) {
+      appState.drafts = appState.drafts.filter(d => d.id !== draftId);
+      scheduleAutoPush();
+    }
+
+    function printDirect() {
+      const mode = appState.config.viewMode;
+      const out = buildSvgDocument(mode, true);
+      const pageCss = mode === 'paper'
+        ? `@page { size: ${appState.config.paperW}mm ${appState.config.paperH}mm; margin: 0; }`
+        : `@page { size: ${Math.ceil(out.widthMm)}mm ${Math.ceil(out.heightMm)}mm; margin: 0; }`;
+      document.getElementById('dynamicPageStyle').textContent = pageCss;
+      document.getElementById('printArea').innerHTML = out.svg;
+      window.print();
+    }
+
+    /*************************************************************************
+     * AKSI TAB 2: BENTUK
+     *************************************************************************/
+    function getSelectedShape() {
+      return getActiveStamp().shapes.find(s => s.id === uiState.selectedShapeId) || null;
+    }
+
+    function addShape(kind) {
+      const stp = getActiveStamp();
+      const map = {
+        circle: { name: 'Lingkaran', type: 'circle', w: 38, h: 38 },
+        oval: { name: 'Oval', type: 'oval', w: 48, h: 30 },
+        rect: { name: 'Segi Empat', type: 'rect', w: 45, h: 20, rx: 2 },
+        pentagon: { name: 'Segi Lima', type: 'pentagon', w: 40, h: 40 },
+        pentagon_dome: { name: 'Segi Lima Kubah', type: 'pentagon_dome', w: 42, h: 42 },
+        star: { name: 'Bintang', type: 'star', w: 10, h: 10, filled: true },
+        line_h: { name: 'Garis Horizontal', type: 'line', w: 30, h: 1, orientation: 'horizontal' },
+        line_v: { name: 'Garis Vertikal', type: 'line', w: 20, h: 1, orientation: 'vertical' }
+      };
+      const base = map[kind];
+      const sh = Object.assign({
+        id: uid('shp'),
+        x: 0, y: 0, rx: 2, rotation: 0,
+        strokeWidth: 0.7, filled: false, orientation: 'horizontal'
+      }, base);
+      stp.shapes.push(sh);
+      uiState.selectedShapeId = sh.id;
+      scheduleAutoPush();
+    }
+
+    function deleteShape(id, ev) {
+      ev.stopPropagation();
+      const stp = getActiveStamp();
+      stp.shapes = stp.shapes.filter(s => s.id !== id);
+      if (uiState.selectedShapeId === id) {
+        uiState.selectedShapeId = stp.shapes[0] ? stp.shapes[0].id : null;
+      }
+      scheduleAutoPush();
+    }
+
+    function updateSelectedShape(key, val) {
+      const sh = getSelectedShape();
+      if (!sh) return;
+      sh[key] = val;
+      scheduleAutoPush();
+    }
+
+    function setLineOrientation(orient) {
+      const sh = getSelectedShape();
+      if (!sh || sh.type !== 'line') return;
+      sh.orientation = orient;
+      scheduleAutoPush();
+    }
+
+    /*************************************************************************
+     * AKSI TAB 3: TULISAN & FORMAT TERSIMPAN
+     *************************************************************************/
+    function getSelectedText() {
+      return getActiveStamp().texts.find(t => t.id === uiState.selectedTextId) || null;
+    }
+
+    function addText(mode) {
+      const stp = getActiveStamp();
+      const txt = {
+        id: uid('txt'),
+        content: 'TULISAN BARU',
+        mode: mode || 'straight',
+        font: 'Arimo, Arial, sans-serif',
+        bold: true,
+        italic: false,
+        underline: false,
+        align: 'center',
+        size: 3.5,
+        letterSpacing: 0.2,
+        lineHeight: 1.2,
+        scaleY: 1.0,
+        curveRx: 16,
+        curveRy: 11,
+        twist: 0,
+        rotation: 0,
+        x: 0, y: 0
+      };
+      stp.texts.push(txt);
+      uiState.selectedTextId = txt.id;
+      scheduleAutoPush();
+    }
+
+    function deleteText(id, ev) {
+      ev.stopPropagation();
+      const stp = getActiveStamp();
+      stp.texts = stp.texts.filter(t => t.id !== id);
+      if (uiState.selectedTextId === id) {
+        uiState.selectedTextId = stp.texts[0] ? stp.texts[0].id : null;
+      }
+      scheduleAutoPush();
+    }
+
+    function updateSelectedText(key, val) {
+      const t = getSelectedText();
+      if (!t) return;
+      t[key] = val;
+      scheduleAutoPush();
+    }
+
+    function toggleTextProp(key) {
+      const t = getSelectedText();
+      if (!t) return;
+      t[key] = !t[key];
+      scheduleAutoPush();
+    }
+
+    function saveCurrentTextFormat() {
+      const t = getSelectedText();
+      if (!t) { alert('Pilih tulisan terlebih dahulu.'); return; }
+      const input = document.getElementById('inputFormatName');
+      const name = (input.value || '').trim() || ('Format ' + (appState.textFormats.length + 1));
+      appState.textFormats.push({
+        id: uid('fmt'),
+        name: name,
+        font: t.font,
+        bold: t.bold,
+        italic: t.italic,
+        underline: t.underline,
+        align: t.align,
+        size: t.size,
+        letterSpacing: t.letterSpacing,
+        lineHeight: t.lineHeight,
+        scaleY: t.scaleY
+      });
+      input.value = '';
+      scheduleAutoPush();
+    }
+
+    function applyTextFormat(fmtId) {
+      const t = getSelectedText();
+      const fmt = appState.textFormats.find(f => f.id === fmtId);
+      if (!t || !fmt) { alert('Pilih tulisan yang ingin diterapkan formatnya.'); return; }
+      ['font','bold','italic','underline','align','size','letterSpacing','lineHeight','scaleY'].forEach(k => {
+        if (fmt[k] !== undefined) t[k] = fmt[k];
+      });
+      scheduleAutoPush();
+    }
+
+    function deleteTextFormat(fmtId) {
+      appState.textFormats = appState.textFormats.filter(f => f.id !== fmtId);
+      scheduleAutoPush();
+    }
+
+    /*************************************************************************
+     * AKSI TAB 4: GAMBAR
+     *************************************************************************/
+    function getSelectedImage() {
+      return getActiveStamp().images.find(i => i.id === uiState.selectedImageId) || null;
+    }
+
+    function deleteImage(id, ev) {
+      ev.stopPropagation();
+      const stp = getActiveStamp();
+      stp.images = stp.images.filter(i => i.id !== id);
+      if (uiState.selectedImageId === id) {
+        uiState.selectedImageId = stp.images[0] ? stp.images[0].id : null;
+      }
+      scheduleAutoPush();
+    }
+
+    function toggleImageFilter(key) {
+      const img = getSelectedImage();
+      if (!img) return;
+      img[key] = !img[key];
+      reprocessSelectedImage();
+    }
+
+    function setImageNegative(val) {
+      const img = getSelectedImage();
+      if (!img) return;
+      img.negative = val;
+      reprocessSelectedImage();
+    }
+
+    /*************************************************************************
+     * GERAKAN POSISI & PUSH BUTTON (TEKAN TAHAN OTOMATIS)
+     *************************************************************************/
+    function moveItem(kind, dir) {
+      const item = kind === 'shape' ? getSelectedShape()
+        : (kind === 'text' ? getSelectedText() : getSelectedImage());
+      if (!item) return;
+      const step = 0.5;
+      if (dir === 'center') { item.x = 0; item.y = 0; }
+      if (dir === 'up') item.y = +((item.y || 0) - step).toFixed(2);
+      if (dir === 'down') item.y = +((item.y || 0) + step).toFixed(2);
+      if (dir === 'left') item.x = +((item.x || 0) - step).toFixed(2);
+      if (dir === 'right') item.x = +((item.x || 0) + step).toFixed(2);
+      scheduleAutoPush();
+    }
+
+    function execHoldAction(action, val) {
+      const stp = getActiveStamp();
+      const num = parseFloat(val);
+
+      switch (action) {
+        case 'outerMargin':
+          stp.outerMargin = Math.max(0, +((stp.outerMargin || 0) + num).toFixed(2));
+          scheduleAutoPush();
+          break;
+        case 'stampPaperX':
+          stp.paperX = Math.max(0, +((stp.paperX || 0) + num).toFixed(1));
+          scheduleAutoPush();
+          break;
+        case 'stampPaperY':
+          stp.paperY = Math.max(0, +((stp.paperY || 0) + num).toFixed(1));
+          scheduleAutoPush();
+          break;
+        case 'groupMove':
+          groupMove(val);
+          break;
+        case 'groupScale':
+          groupScale(num);
+          break;
+        case 'shapeW': {
+          const sh = getSelectedShape(); if (!sh) return;
+          sh.w = Math.max(1, +(sh.w + num).toFixed(2));
+          if (sh.type === 'circle') sh.h = sh.w;
+          scheduleAutoPush();
+          break;
+        }
+        case 'shapeH': {
+          const sh = getSelectedShape(); if (!sh) return;
+          sh.h = Math.max(1, +(sh.h + num).toFixed(2));
+          scheduleAutoPush();
+          break;
+        }
+        case 'shapeRx': {
+          const sh = getSelectedShape(); if (!sh) return;
+          sh.rx = Math.max(0, +((sh.rx || 0) + num).toFixed(2));
+          scheduleAutoPush();
+          break;
+        }
+        case 'shapeRot': {
+          const sh = getSelectedShape(); if (!sh) return;
+          sh.rotation = ((sh.rotation || 0) + num) % 360;
+          scheduleAutoPush();
+          break;
+        }
+        case 'shapeStroke': {
+          const sh = getSelectedShape(); if (!sh) return;
+          sh.strokeWidth = Math.max(0.1, +((sh.strokeWidth || 0.5) + num).toFixed(2));
+          scheduleAutoPush();
+          break;
+        }
+        case 'shapeMove':
+          moveItem('shape', val);
+          break;
+        case 'textSize': {
+          const t = getSelectedText(); if (!t) return;
+          t.size = Math.max(0.8, +((t.size || 3) + num).toFixed(2));
+          scheduleAutoPush();
+          break;
+        }
+        case 'textSpacing': {
+          const t = getSelectedText(); if (!t) return;
+          t.letterSpacing = Math.max(-2, +((t.letterSpacing || 0) + num).toFixed(2));
+          scheduleAutoPush();
+          break;
+        }
+        case 'textLineH': {
+          const t = getSelectedText(); if (!t) return;
+          t.lineHeight = Math.max(0.6, +((t.lineHeight || 1.2) + num).toFixed(2));
+          scheduleAutoPush();
+          break;
+        }
+        case 'textScaleY': {
+          const t = getSelectedText(); if (!t) return;
+          t.scaleY = Math.max(0.3, Math.min(3, +((t.scaleY || 1) + num).toFixed(2)));
+          scheduleAutoPush();
+          break;
+        }
+        case 'textCurveRx': {
+          const t = getSelectedText(); if (!t) return;
+          t.curveRx = Math.max(2, +((t.curveRx || 15) + num).toFixed(2));
+          if (t.mode === 'circle_top' || t.mode === 'circle_bottom') t.curveRy = t.curveRx;
+          scheduleAutoPush();
+          break;
+        }
+        case 'textCurveRy': {
+          const t = getSelectedText(); if (!t) return;
+          t.curveRy = Math.max(2, +((t.curveRy || 10) + num).toFixed(2));
+          scheduleAutoPush();
+          break;
+        }
+        case 'textTwist': {
+          const t = getSelectedText(); if (!t) return;
+          t.twist = ((t.twist || 0) + num) % 360;
+          scheduleAutoPush();
+          break;
+        }
+        case 'textRot': {
+          const t = getSelectedText(); if (!t) return;
+          t.rotation = ((t.rotation || 0) + num) % 360;
+          scheduleAutoPush();
+          break;
+        }
+        case 'textMove':
+          moveItem('text', val);
+          break;
+        case 'imgSize': {
+          const img = getSelectedImage(); if (!img) return;
+          img.w = Math.max(2, +((img.w || 15) + num).toFixed(2));
+          scheduleAutoPush();
+          break;
+        }
+        case 'imgRot': {
+          const img = getSelectedImage(); if (!img) return;
+          img.rotation = ((img.rotation || 0) + num) % 360;
+          scheduleAutoPush();
+          break;
+        }
+        case 'imgMove':
+          moveItem('image', val);
+          break;
+        case 'imgThreshold': {
+          const img = getSelectedImage(); if (!img) return;
+          img.threshold = Math.max(20, Math.min(245, (img.threshold || 170) + num));
+          reprocessSelectedImage();
+          break;
+        }
+      }
+    }
+
+    // Aktifkan tekan-tahan untuk semua tombol .hold-btn (desktop & ponsel)
+    let holdTimer = null, holdInterval = null;
+    function stopHold() {
+      clearTimeout(holdTimer);
+      clearInterval(holdInterval);
+    }
+    document.addEventListener('pointerdown', ev => {
+      const btn = ev.target.closest('.hold-btn');
+      if (!btn) return;
+      ev.preventDefault();
+      const action = btn.dataset.action;
+      const val = btn.dataset.val;
+      execHoldAction(action, val);
+      holdTimer = setTimeout(() => {
+        holdInterval = setInterval(() => execHoldAction(action, val), 75);
+      }, 320);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(evt => {
+      window.addEventListener(evt, stopHold);
     });
 
-    const isCurved = it.mode !== 'flat';
-    const isOval = it.mode === 'oval_top' || it.mode === 'oval_bottom';
-    document.getElementById('rowCurveDims').style.display = isCurved ? 'block' : 'none';
-    document.getElementById('lblCurveRx').textContent = isOval ? 'Lebar Oval' : 'Radius Lingkar';
-    document.getElementById('valCurveRx').textContent = Number(it.curveRx || 15).toFixed(1) + ' mm';
-    document.getElementById('rowCurveRy').style.display = isOval ? 'flex' : 'none';
-    document.getElementById('valCurveRy').textContent = Number(it.curveRy || 11).toFixed(1) + ' mm';
+    /*************************************************************************
+     * RENDER UI & KANVAS
+     *************************************************************************/
+    function renderCanvas() {
+      const cfg = appState.config;
+      const active = getActiveStamp();
+      const out = buildSvgDocument(cfg.viewMode, false);
+      document.getElementById('sheetFrame').innerHTML = out.svg;
 
-    document.getElementById('inTextFont').value = it.fontFamily || 'Arial, sans-serif';
-    document.getElementById('btnBold').classList.toggle('active', !!it.bold);
-    document.getElementById('btnItalic').classList.toggle('active', !!it.italic);
-    document.getElementById('btnUnderline').classList.toggle('active', !!it.underline);
+      document.getElementById('btnViewArea').classList.toggle('btn-active', cfg.viewMode === 'area');
+      document.getElementById('btnViewPaper').classList.toggle('btn-active', cfg.viewMode === 'paper');
+      document.getElementById('valOuterMargin').textContent = Number(active.outerMargin || 0).toFixed(1) + ' mm';
+      document.getElementById('valZoom').textContent = Math.round(uiState.zoom * 100) + '%';
 
-    document.getElementById('btnAlignL').classList.toggle('active', it.align === 'left');
-    document.getElementById('btnAlignC').classList.toggle('active', (it.align || 'center') === 'center');
-    document.getElementById('btnAlignR').classList.toggle('active', it.align === 'right');
+      const c = getOutermostContour(active);
+      document.getElementById('infoActiveStamp').textContent = 'Stempel Aktif: ' + active.name;
+      document.getElementById('infoDimensions').textContent = `Area Stempel: ${c.width.toFixed(1)} × ${c.height.toFixed(1)} mm`;
+      document.getElementById('infoPaper').textContent = `Kertas: ${cfg.paperPreset} (${cfg.paperW} × ${cfg.paperH} mm)`;
+    }
 
-    document.getElementById('valFontSize').textContent = Number(it.fontSize || 3.6).toFixed(1) + ' mm';
-    document.getElementById('valTextHeight').textContent = Number(it.textHeight || 1).toFixed(2) + '×';
-    document.getElementById('valLetterSpacing').textContent = Number(it.letterSpacing || 0).toFixed(1);
-    document.getElementById('valLineHeight').textContent = Number(it.lineHeight || 1.2).toFixed(2);
-    document.getElementById('valArcOffset').textContent = `${it.arcOffset || 0}°`;
-    document.getElementById('valTextRot').textContent = `${it.rotation || 0}°`;
-    document.getElementById('valTextPos').textContent = `${it.x}, ${it.y}`;
-  } else {
-    textEd.style.display = 'none';
-  }
+    function renderAll() {
+      renderCanvas();
+      const cfg = appState.config;
+      const active = getActiveStamp();
 
-  // Daftar Format Tulisan Tersimpan
-  const fmtEl = document.getElementById('textFormatList');
-  fmtEl.innerHTML = state.textFormats.length === 0
-    ? '<div class="empty-hint">Belum ada format tulisan tersimpan</div>'
-    : state.textFormats.map(f => `
-      <div class="list-item">
-        <span class="list-item-name">Aa ${escapeXml(f.name)}</span>
-        <div style="display:flex; gap:4px;">
-          <button class="btn xs primary" onclick="applyTextFormat('${f.id}')">Terapkan</button>
-          <button class="btn xs danger" onclick="deleteTextFormat('${f.id}', event)">✕</button>
+      // Tab 1: Setting
+      ['A4','F4','Custom'].forEach(p => {
+        document.getElementById('paper' + p).classList.toggle('btn-active', cfg.paperPreset === p);
+      });
+      document.getElementById('customPaperRow').style.display = cfg.paperPreset === 'Custom' ? 'flex' : 'none';
+      document.getElementById('inputPaperW').value = cfg.paperW;
+      document.getElementById('inputPaperH').value = cfg.paperH;
+
+      document.getElementById('stampList').innerHTML = appState.stamps.map(s => `
+        <div class="list-item ${s.id === active.id ? 'selected' : ''}" onclick="selectStamp('${s.id}')">
+          <span class="list-item-title">${escapeXml(s.name)}</span>
+          <button class="btn btn-danger btn-xs" onclick="deleteStamp('${s.id}', event)">✕</button>
         </div>
-      </div>
-    `).join('');
+      `).join('');
 
-  // --- TAB 4: GAMBAR ---
-  const imgs = st ? st.items.filter(x => x.type === 'image') : [];
-  document.getElementById('imageList').innerHTML = imgs.length === 0
-    ? '<div class="empty-hint">Belum ada gambar diimpor</div>'
-    : imgs.map(g => `
-      <div class="list-item ${g.id === selectedItemId ? 'selected' : ''}" onclick="selectItem('${g.id}')">
-        <span class="list-item-name">🖼️ ${escapeXml(g.name)}</span>
-        <button class="btn xs danger" onclick="deleteItem('${g.id}', event)">✕</button>
-      </div>
-    `).join('');
+      const stampNameInput = document.getElementById('inputStampName');
+      if (document.activeElement !== stampNameInput) stampNameInput.value = active.name;
+      document.getElementById('valPaperX').textContent = Math.round(active.paperX || 0) + 'mm';
+      document.getElementById('valPaperY').textContent = Math.round(active.paperY || 0) + 'mm';
+      document.getElementById('btnStampPos').classList.toggle('btn-active', !active.negative);
+      document.getElementById('btnStampNeg').classList.toggle('btn-active', Boolean(active.negative));
 
-  const imgEd = document.getElementById('imageEditor');
-  if (it && it.type === 'image') {
-    imgEd.style.display = 'block';
-    document.getElementById('btnImgRemoveBg').classList.toggle('active', !!it.removeBg);
-    document.getElementById('rowBgTol').style.display = it.removeBg ? 'flex' : 'none';
-    document.getElementById('valBgTol').textContent = it.bgThreshold ?? 45;
+      document.getElementById('draftList').innerHTML = appState.drafts.length
+        ? appState.drafts.map(d => `
+          <div class="list-item">
+            <span class="list-item-title">${escapeXml(d.name)}</span>
+            <button class="btn btn-primary btn-xs" onclick="useDraftAsNewStamp('${d.id}')">Gunakan</button>
+            <button class="btn btn-danger btn-xs" onclick="deleteDraft('${d.id}')">✕</button>
+          </div>
+        `).join('')
+        : '<div style="font-size:11px;color:#94a3b8;padding:4px;">Belum ada draft tersimpan.</div>';
 
-    document.getElementById('btnImgAutoBlack').classList.toggle('active', !!it.autoBlack);
-    document.getElementById('rowBlackThr').style.display = it.autoBlack ? 'flex' : 'none';
-    document.getElementById('valBlackThr').textContent = it.blackThreshold ?? 165;
+      // Tab 2: Bentuk
+      document.getElementById('shapeList').innerHTML = active.shapes.length
+        ? active.shapes.map(sh => `
+          <div class="list-item ${sh.id === uiState.selectedShapeId ? 'selected' : ''}" onclick="uiState.selectedShapeId='${sh.id}';renderAll()">
+            <span class="list-item-title">${escapeXml(sh.name)}</span>
+            <button class="btn btn-danger btn-xs" onclick="deleteShape('${sh.id}', event)">✕</button>
+          </div>
+        `).join('')
+        : '<div style="font-size:11px;color:#94a3b8;padding:4px;">Belum ada bentuk.</div>';
 
-    document.getElementById('btnImgPos').classList.toggle('active', !it.negative);
-    document.getElementById('btnImgNeg').classList.toggle('active', !!it.negative);
-    document.getElementById('valImgSize').textContent = Number(it.w).toFixed(1) + ' mm';
-    document.getElementById('valImgRot').textContent = `${it.rotation || 0}°`;
-    document.getElementById('valImgPos').textContent = `${it.x}, ${it.y}`;
-  } else {
-    imgEd.style.display = 'none';
-  }
+      const selSh = getSelectedShape();
+      document.getElementById('shapeEditor').style.display = selSh ? 'block' : 'none';
+      if (selSh) {
+        const shNameEl = document.getElementById('shapeName');
+        if (document.activeElement !== shNameEl) shNameEl.value = selSh.name;
+        document.getElementById('valShapeW').textContent = Number(selSh.w).toFixed(1) + ' mm';
+        document.getElementById('valShapeH').textContent = Number(selSh.h).toFixed(1) + ' mm';
+        document.getElementById('valShapeRx').textContent = Number(selSh.rx || 0).toFixed(1) + ' mm';
+        document.getElementById('valShapeRot').textContent = Math.round(selSh.rotation || 0) + '°';
+        document.getElementById('valShapeStroke').textContent = Number(selSh.strokeWidth || 0.6).toFixed(1) + ' mm';
 
-  renderCanvas();
-}
+        document.getElementById('rowShapeH').style.display = (selSh.type === 'circle' || selSh.type === 'line') ? 'none' : 'flex';
+        document.getElementById('rowShapeRadius').style.display = selSh.type === 'rect' ? 'flex' : 'none';
+        document.getElementById('rowLineOrient').style.display = selSh.type === 'line' ? 'flex' : 'none';
+        document.getElementById('rowShapeFill').style.display = selSh.type === 'line' ? 'none' : 'flex';
+        document.getElementById('btnLineH').classList.toggle('btn-active', selSh.orientation !== 'vertical');
+        document.getElementById('btnLineV').classList.toggle('btn-active', selSh.orientation === 'vertical');
+        document.getElementById('btnFillOff').classList.toggle('btn-active', !selSh.filled);
+        document.getElementById('btnFillOn').classList.toggle('btn-active', Boolean(selSh.filled));
+      }
 
-/* =====================================================================
- * CETAK LANGSUNG 1:1 MM
- * ===================================================================== */
-function printDirect() {
-  const pw = state.config.paperW || 210;
-  const ph = state.config.paperH || 297;
-  document.getElementById('dynamic-page-style').textContent = `@page { size: ${pw}mm ${ph}mm; margin: 0; }`;
-  document.getElementById('print-root').innerHTML = buildFullPaperSVG(true);
-  setTimeout(() => window.print(), 80);
-}
+      // Tab 3: Tulisan
+      document.getElementById('textList').innerHTML = active.texts.length
+        ? active.texts.map(t => `
+          <div class="list-item ${t.id === uiState.selectedTextId ? 'selected' : ''}" onclick="uiState.selectedTextId='${t.id}';renderAll()">
+            <span class="list-item-title">${escapeXml(t.content.replace(/\n/g,' ')) || '(Kosong)'}</span>
+            <button class="btn btn-danger btn-xs" onclick="deleteText('${t.id}', event)">✕</button>
+          </div>
+        `).join('')
+        : '<div style="font-size:11px;color:#94a3b8;padding:4px;">Belum ada tulisan.</div>';
 
-/* =====================================================================
- * DUKUNGAN TEKAN-DAN-TAHAN (PUSH BUTTON REPEAT) UNTUK PONSEL & DESKTOP
- * ===================================================================== */
-function bindHoldButtons() {
-  let holdTimeout = null;
-  let holdInterval = null;
+      const selTxt = getSelectedText();
+      document.getElementById('textEditor').style.display = selTxt ? 'block' : 'none';
+      if (selTxt) {
+        const txtEl = document.getElementById('textContent');
+        if (document.activeElement !== txtEl) txtEl.value = selTxt.content;
+        document.getElementById('textMode').value = selTxt.mode;
+        document.getElementById('textFont').value = selTxt.font;
+        document.getElementById('btnBold').classList.toggle('btn-active', Boolean(selTxt.bold));
+        document.getElementById('btnItalic').classList.toggle('btn-active', Boolean(selTxt.italic));
+        document.getElementById('btnUnderline').classList.toggle('btn-active', Boolean(selTxt.underline));
+        document.getElementById('btnAlignL').classList.toggle('btn-active', selTxt.align === 'left');
+        document.getElementById('btnAlignC').classList.toggle('btn-active', selTxt.align === 'center');
+        document.getElementById('btnAlignR').classList.toggle('btn-active', selTxt.align === 'right');
 
-  const stopHold = () => {
-    clearTimeout(holdTimeout);
-    clearInterval(holdInterval);
-  };
+        document.getElementById('valTextSize').textContent = Number(selTxt.size).toFixed(1) + ' mm';
+        document.getElementById('valTextSpacing').textContent = Number(selTxt.letterSpacing || 0).toFixed(1) + ' mm';
+        document.getElementById('valTextLineH').textContent = Number(selTxt.lineHeight || 1.2).toFixed(1);
+        document.getElementById('valTextScaleY').textContent = Math.round((selTxt.scaleY || 1) * 100) + '%';
+        document.getElementById('valTextCurveRx').textContent = Number(selTxt.curveRx || 15).toFixed(1) + ' mm';
+        document.getElementById('valTextCurveRy').textContent = Number(selTxt.curveRy || 10).toFixed(1) + ' mm';
+        document.getElementById('valTextTwist').textContent = Math.round(selTxt.twist || 0) + '°';
+        document.getElementById('valTextRot').textContent = Math.round(selTxt.rotation || 0) + '°';
 
-  document.querySelectorAll('[data-hold]').forEach(btn => {
-    const code = btn.getAttribute('data-hold');
-    const exec = new Function(code);
+        const isStraight = selTxt.mode === 'straight';
+        const isOval = selTxt.mode === 'oval_top' || selTxt.mode === 'oval_bottom';
+        document.getElementById('rowLineHeight').style.display = isStraight ? 'flex' : 'none';
+        document.getElementById('rowCurveRx').style.display = isStraight ? 'none' : 'flex';
+        document.getElementById('rowCurveRy').style.display = isOval ? 'flex' : 'none';
+      }
 
-    btn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      exec();
-      holdTimeout = setTimeout(() => {
-        holdInterval = setInterval(exec, 65);
-      }, 300);
-    });
-    btn.addEventListener('pointerup', stopHold);
-    btn.addEventListener('pointerleave', stopHold);
-    btn.addEventListener('pointercancel', stopHold);
-  });
-}
+      document.getElementById('formatList').innerHTML = appState.textFormats.length
+        ? appState.textFormats.map(f => `
+          <div class="list-item">
+            <span class="list-item-title">${escapeXml(f.name)}</span>
+            <button class="btn btn-primary btn-xs" onclick="applyTextFormat('${f.id}')">Pakai</button>
+            <button class="btn btn-danger btn-xs" onclick="deleteTextFormat('${f.id}')">✕</button>
+          </div>
+        `).join('')
+        : '<div style="font-size:11px;color:#94a3b8;padding:4px;">Belum ada format tersimpan.</div>';
 
-/* =====================================================================
- * INISIALISASI
- * ===================================================================== */
-window.addEventListener('DOMContentLoaded', () => {
-  bindHoldButtons();
-  renderAll();
-  setTimeout(resetZoom, 50);
+      // Tab 4: Gambar
+      document.getElementById('imageList').innerHTML = active.images.length
+        ? active.images.map(im => `
+          <div class="list-item ${im.id === uiState.selectedImageId ? 'selected' : ''}" onclick="uiState.selectedImageId='${im.id}';renderAll()">
+            <span class="list-item-title">${escapeXml(im.name)}</span>
+            <button class="btn btn-danger btn-xs" onclick="deleteImage('${im.id}', event)">✕</button>
+          </div>
+        `).join('')
+        : '<div style="font-size:11px;color:#94a3b8;padding:4px;">Belum ada gambar diimport.</div>';
 
-  // Sinkronisasi otomatis awal & berkala setiap 4 detik
-  pullFromServer();
-  setInterval(pullFromServer, SYNC_INTERVAL_MS);
-});
+      const selImg = getSelectedImage();
+      document.getElementById('imageEditor').style.display = selImg ? 'block' : 'none';
+      if (selImg) {
+        const bBg = document.getElementById('btnImgRemoveBg');
+        bBg.textContent = 'Otomatis: ' + (selImg.removeBg ? 'ON' : 'OFF');
+        bBg.classList.toggle('btn-active', Boolean(selImg.removeBg));
 
-window.addEventListener('resize', () => {
-  resetZoom();
-});
-</script>
+        const bBlk = document.getElementById('btnImgToBlack');
+        bBlk.textContent = 'Otomatis: ' + (selImg.toBlack ? 'ON' : 'OFF');
+        bBlk.classList.toggle('btn-active', Boolean(selImg.toBlack));
+
+        document.getElementById('valImgThreshold').textContent = selImg.threshold || 170;
+        document.getElementById('btnImgPos').classList.toggle('btn-active', !selImg.negative);
+        document.getElementById('btnImgNeg').classList.toggle('btn-active', Boolean(selImg.negative));
+        document.getElementById('valImgSize').textContent = Number(selImg.w).toFixed(1) + ' mm';
+        document.getElementById('valImgRot').textContent = Math.round(selImg.rotation || 0) + '°';
+      }
+    }
+
+    /*************************************************************************
+     * INISIALISASI APLIKASI
+     *************************************************************************/
+    (function init() {
+      const def = getActiveStamp();
+      uiState.selectedShapeId = def.shapes[0] ? def.shapes[0].id : null;
+      uiState.selectedTextId = def.texts[0] ? def.texts[0].id : null;
+      renderAll();
+
+      // Tarik data awal & jalankan sinkronisasi otomatis setiap 4 detik
+      pullFromSpreadsheet();
+      setInterval(pullFromSpreadsheet, SYNC_INTERVAL_MS);
+    })();
+  </script>
 </body>
 </html>
