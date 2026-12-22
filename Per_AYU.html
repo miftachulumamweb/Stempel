@@ -487,10 +487,10 @@
     <!-- Panel Pengaturan -->
     <aside class="control-pane">
       <nav class="tabs">
-        <button class="tab-btn active" data-tab="setting" onclick="switchTab('setting')">1. Setting</button>
-        <button class="tab-btn" data-tab="bentuk" onclick="switchTab('bentuk')">2. Bentuk</button>
-        <button class="tab-btn" data-tab="tulisan" onclick="switchTab('tulisan')">3. Tulisan</button>
-        <button class="tab-btn" data-tab="gambar" onclick="switchTab('gambar')">4. Gambar</button>
+        <button class="tab-btn active" data-tab="setting" onclick="switchTab('setting')">Setting</button>
+        <button class="tab-btn" data-tab="bentuk" onclick="switchTab('bentuk')">Bentuk</button>
+        <button class="tab-btn" data-tab="tulisan" onclick="switchTab('tulisan')">Tulisan</button>
+        <button class="tab-btn" data-tab="gambar" onclick="switchTab('gambar')">Gambar</button>
       </nav>
 
       <div class="tab-content">
@@ -552,17 +552,17 @@
               <div>
                 <label class="field-label">Jarak Garis Terluar (mm)</label>
                 <div class="stepper">
-                  <button data-hold="adjustOuterMargin(-0.1)">-0.1</button>
+                  <button data-hold="adjustOuterMargin(-0.1)">-</button>
                   <input type="number" id="outerMarginInput" step="0.1" onchange="setOuterMargin(this.value)" />
-                  <button data-hold="adjustOuterMargin(0.1)">+0.1</button>
+                  <button data-hold="adjustOuterMargin(0.1)">+</button>
                 </div>
               </div>
               <div>
                 <label class="field-label">Ukuran Grup Semua Item</label>
                 <div class="stepper">
-                  <button data-hold="scaleStampGroup(-0.1)">-0.1</button>
+                  <button data-hold="scaleStampGroup(-0.1)">-</button>
                   <input type="text" id="groupSizeDisplay" readonly value="0.0 mm" />
-                  <button data-hold="scaleStampGroup(0.1)">+0.1</button>
+                  <button data-hold="scaleStampGroup(0.1)">+</button>
                 </div>
               </div>
             </div>
@@ -577,13 +577,13 @@
               </div>
               <div class="dpad">
                 <div class="empty"></div>
-                <button data-hold="moveStampGroup(0, -1)">Atas</button>
+                <button data-hold="moveStampGroup(0, -1)">▲</button>
                 <div class="empty"></div>
-                <button data-hold="moveStampGroup(-1, 0)">Kiri</button>
-                <button onclick="centerStampOnPaper()">Tengah</button>
-                <button data-hold="moveStampGroup(1, 0)">Kanan</button>
+                <button data-hold="moveStampGroup(-1, 0)">◀</button>
+                <button onclick="centerStampOnPaper()">◎</button>
+                <button data-hold="moveStampGroup(1, 0)">▶</button>
                 <div class="empty"></div>
-                <button data-hold="moveStampGroup(0, 1)">Bawah</button>
+                <button data-hold="moveStampGroup(0, 1)">▼</button>
                 <div class="empty"></div>
               </div>
             </div>
@@ -638,17 +638,17 @@
               <div>
                 <label class="field-label" id="shapeWLabel">Ukuran / Lebar (mm)</label>
                 <div class="stepper">
-                  <button data-hold="stepShape('width', -0.1, 0.5)">-0.1</button>
+                  <button data-hold="stepShape('width', -0.1, 0.5)">-</button>
                   <input type="number" id="shapeWidth" step="0.1" onchange="setShapeNum('width', this.value, 0.5)" />
-                  <button data-hold="stepShape('width', 0.1, 0.5)">+0.1</button>
+                  <button data-hold="stepShape('width', 0.1, 0.5)">+</button>
                 </div>
               </div>
               <div id="shapeHeightWrap">
                 <label class="field-label">Tinggi (mm)</label>
                 <div class="stepper">
-                  <button data-hold="stepShape('height', -0.1, 0.5)">-0.1</button>
+                  <button data-hold="stepShape('height', -0.1, 0.5)">-</button>
                   <input type="number" id="shapeHeight" step="0.1" onchange="setShapeNum('height', this.value, 0.5)" />
-                  <button data-hold="stepShape('height', 0.1, 0.5)">+0.1</button>
+                  <button data-hold="stepShape('height', 0.1, 0.5)">+</button>
                 </div>
               </div>
             </div>
@@ -657,17 +657,17 @@
               <div>
                 <label class="field-label">Ketebalan Garis (mm, min 0)</label>
                 <div class="stepper">
-                  <button data-hold="stepShape('strokeWidth', -0.1, 0)">-0.1</button>
+                  <button data-hold="stepShape('strokeWidth', -0.1, 0)">-</button>
                   <input type="number" id="shapeStroke" step="0.1" min="0" onchange="setShapeNum('strokeWidth', this.value, 0)" />
-                  <button data-hold="stepShape('strokeWidth', 0.1, 0)">+0.1</button>
+                  <button data-hold="stepShape('strokeWidth', 0.1, 0)">+</button>
                 </div>
               </div>
               <div>
                 <label class="field-label">Rotasi (derajat)</label>
                 <div class="stepper">
-                  <button data-hold="stepShape('rotation', -1)">-1</button>
+                  <button data-hold="stepShape('rotation', -1)">-</button>
                   <input type="number" id="shapeRot" step="1" onchange="setShapeNum('rotation', this.value)" />
-                  <button data-hold="stepShape('rotation', 1)">+1</button>
+                  <button data-hold="stepShape('rotation', 1)">+</button>
                 </div>
               </div>
             </div>
@@ -676,9 +676,9 @@
               <div style="flex:1;">
                 <label class="field-label">Lengkungan Sudut Segi Empat (mm)</label>
                 <div class="stepper">
-                  <button data-hold="stepShape('cornerRadius', -0.1, 0)">-0.1</button>
+                  <button data-hold="stepShape('cornerRadius', -0.1, 0)">-</button>
                   <input type="number" id="shapeCornerRadius" step="0.1" min="0" onchange="setShapeNum('cornerRadius', this.value, 0)" />
-                  <button data-hold="stepShape('cornerRadius', 0.1, 0)">+0.1</button>
+                  <button data-hold="stepShape('cornerRadius', 0.1, 0)">+</button>
                 </div>
               </div>
             </div>
@@ -686,13 +686,13 @@
             <label class="field-label" style="margin-top:6px;">Posisi Bentuk (langkah 0.1 mm) — X: <span id="shapePosX">0</span>, Y: <span id="shapePosY">0</span></label>
             <div class="dpad">
               <div class="empty"></div>
-              <button data-hold="moveShape(0, -0.1)">Atas</button>
+              <button data-hold="moveShape(0, -0.1)">▲</button>
               <div class="empty"></div>
-              <button data-hold="moveShape(-0.1, 0)">Kiri</button>
+              <button data-hold="moveShape(-0.1, 0)">◀</button>
               <button onclick="centerShape()">Tengah</button>
-              <button data-hold="moveShape(0.1, 0)">Kanan</button>
+              <button data-hold="moveShape(0.1, 0)">▶</button>
               <div class="empty"></div>
-              <button data-hold="moveShape(0, 0.1)">Bawah</button>
+              <button data-hold="moveShape(0, 0.1)">▼</button>
               <div class="empty"></div>
             </div>
           </div>
@@ -766,17 +766,17 @@
               <div>
                 <label class="field-label" id="textRxLabel">Radius Lengkungan (mm)</label>
                 <div class="stepper">
-                  <button data-hold="stepText('radiusX', -0.1, 2)">-0.1</button>
+                  <button data-hold="stepText('radiusX', -0.1, 2)">-</button>
                   <input type="number" id="textRadiusX" step="0.1" onchange="setTextNum('radiusX', this.value, 2)" />
-                  <button data-hold="stepText('radiusX', 0.1, 2)">+0.1</button>
+                  <button data-hold="stepText('radiusX', 0.1, 2)">+</button>
                 </div>
               </div>
               <div id="textRyWrap">
                 <label class="field-label">Radius Vertikal Oval (mm)</label>
                 <div class="stepper">
-                  <button data-hold="stepText('radiusY', -0.1, 2)">-0.1</button>
+                  <button data-hold="stepText('radiusY', -0.1, 2)">-</button>
                   <input type="number" id="textRadiusY" step="0.1" onchange="setTextNum('radiusY', this.value, 2)" />
-                  <button data-hold="stepText('radiusY', 0.1, 2)">+0.1</button>
+                  <button data-hold="stepText('radiusY', 0.1, 2)">+</button>
                 </div>
               </div>
             </div>
@@ -785,17 +785,17 @@
               <div>
                 <label class="field-label">Ukuran Tulisan (mm)</label>
                 <div class="stepper">
-                  <button data-hold="stepText('fontSize', -0.1, 0.5)">-0.1</button>
+                  <button data-hold="stepText('fontSize', -0.1, 0.5)">-</button>
                   <input type="number" id="textFontSize" step="0.1" onchange="setTextNum('fontSize', this.value, 0.5)" />
-                  <button data-hold="stepText('fontSize', 0.1, 0.5)">+0.1</button>
+                  <button data-hold="stepText('fontSize', 0.1, 0.5)">+</button>
                 </div>
               </div>
               <div>
                 <label class="field-label">Tinggi Tulisan (Skala Y)</label>
                 <div class="stepper">
-                  <button data-hold="stepText('scaleY', -0.1, 0.2)">-0.1</button>
+                  <button data-hold="stepText('scaleY', -0.1, 0.2)">-</button>
                   <input type="number" id="textScaleY" step="0.1" onchange="setTextNum('scaleY', this.value, 0.2)" />
-                  <button data-hold="stepText('scaleY', 0.1, 0.2)">+0.1</button>
+                  <button data-hold="stepText('scaleY', 0.1, 0.2)">+</button>
                 </div>
               </div>
             </div>
@@ -804,17 +804,17 @@
               <div>
                 <label class="field-label">Jarak Spasi (mm)</label>
                 <div class="stepper">
-                  <button data-hold="stepText('letterSpacing', -0.1, -2)">-0.1</button>
+                  <button data-hold="stepText('letterSpacing', -0.1, -2)">-</button>
                   <input type="number" id="textLetterSpacing" step="0.1" onchange="setTextNum('letterSpacing', this.value, -2)" />
-                  <button data-hold="stepText('letterSpacing', 0.1, -2)">+0.1</button>
+                  <button data-hold="stepText('letterSpacing', 0.1, -2)">+</button>
                 </div>
               </div>
               <div>
                 <label class="field-label">Jarak Paragraf</label>
                 <div class="stepper">
-                  <button data-hold="stepText('lineHeight', -0.1, 0.5)">-0.1</button>
+                  <button data-hold="stepText('lineHeight', -0.1, 0.5)">-</button>
                   <input type="number" id="textLineHeight" step="0.1" onchange="setTextNum('lineHeight', this.value, 0.5)" />
-                  <button data-hold="stepText('lineHeight', 0.1, 0.5)">+0.1</button>
+                  <button data-hold="stepText('lineHeight', 0.1, 0.5)">+</button>
                 </div>
               </div>
             </div>
@@ -823,9 +823,9 @@
               <div style="flex:1;">
                 <label class="field-label">Rotasi Tulisan (derajat)</label>
                 <div class="stepper">
-                  <button data-hold="stepText('rotation', -1)">-1</button>
+                  <button data-hold="stepText('rotation', -1)">-</button>
                   <input type="number" id="textRot" step="1" onchange="setTextNum('rotation', this.value)" />
-                  <button data-hold="stepText('rotation', 1)">+1</button>
+                  <button data-hold="stepText('rotation', 1)">+</button>
                 </div>
               </div>
             </div>
@@ -833,13 +833,13 @@
             <label class="field-label" style="margin-top:4px;">Posisi Tulisan (langkah 0.1 mm) — X: <span id="textPosX">0</span>, Y: <span id="textPosY">0</span></label>
             <div class="dpad">
               <div class="empty"></div>
-              <button data-hold="moveText(0, -0.1)">Atas</button>
+              <button data-hold="moveText(0, -0.1)">▲</button>
               <div class="empty"></div>
-              <button data-hold="moveText(-0.1, 0)">Kiri</button>
-              <button onclick="centerText()">Tengah</button>
-              <button data-hold="moveText(0.1, 0)">Kanan</button>
+              <button data-hold="moveText(-0.1, 0)">◀</button>
+              <button onclick="centerText()">◎</button>
+              <button data-hold="moveText(0.1, 0)">▶</button>
               <div class="empty"></div>
-              <button data-hold="moveText(0, 0.1)">Bawah</button>
+              <button data-hold="moveText(0, 0.1)">▼</button>
               <div class="empty"></div>
             </div>
           </div>
@@ -892,17 +892,17 @@
               <div>
                 <label class="field-label">Ukuran Gambar (mm)</label>
                 <div class="stepper">
-                  <button data-hold="stepImageSize(-0.1)">-0.1</button>
+                  <button data-hold="stepImageSize(-0.1)">-</button>
                   <input type="number" id="imgWidth" step="0.1" onchange="setImageWidth(this.value)" />
-                  <button data-hold="stepImageSize(0.1)">+0.1</button>
+                  <button data-hold="stepImageSize(0.1)">+</button>
                 </div>
               </div>
               <div>
                 <label class="field-label">Rotasi (derajat)</label>
                 <div class="stepper">
-                  <button data-hold="stepImage('rotation', -1)">-1</button>
+                  <button data-hold="stepImage('rotation', -1)">-</button>
                   <input type="number" id="imgRot" step="1" onchange="setImageNum('rotation', this.value)" />
-                  <button data-hold="stepImage('rotation', 1)">+1</button>
+                  <button data-hold="stepImage('rotation', 1)">+</button>
                 </div>
               </div>
             </div>
@@ -910,13 +910,13 @@
             <label class="field-label" style="margin-top:4px;">Posisi Gambar (langkah 0.1 mm) — X: <span id="imgPosX">0</span>, Y: <span id="imgPosY">0</span></label>
             <div class="dpad">
               <div class="empty"></div>
-              <button data-hold="moveImage(0, -0.1)">Atas</button>
+              <button data-hold="moveImage(0, -0.1)">▲</button>
               <div class="empty"></div>
-              <button data-hold="moveImage(-0.1, 0)">Kiri</button>
-              <button onclick="centerImage()">Tengah</button>
-              <button data-hold="moveImage(0.1, 0)">Kanan</button>
+              <button data-hold="moveImage(-0.1, 0)">◀</button>
+              <button onclick="centerImage()">◎</button>
+              <button data-hold="moveImage(0.1, 0)">▶</button>
               <div class="empty"></div>
-              <button data-hold="moveImage(0, 0.1)">Bawah</button>
+              <button data-hold="moveImage(0, 0.1)">▼</button>
               <div class="empty"></div>
             </div>
           </div>
